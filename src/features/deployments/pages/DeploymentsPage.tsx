@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Plus, X, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Home, Plus, RefreshCw, Server } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeployments } from '@/features/deployments/hooks/useDeployments';
 import { api } from '@/lib/api-client';
 import { DeploymentTable } from '@/features/deployments/components/DeploymentTable';
-import { LoadingOverlay } from '@/shared/ui/LoadingState';
-import { DeleteModal } from '@/shared/ui/DeleteModal';
+import { DeleteModal, EmptyState, ErrorBanner, LoadingOverlay } from '@/shared/ui';
 
 export default function DeploymentsPage() {
   const navigate = useNavigate();
@@ -93,28 +92,31 @@ export default function DeploymentsPage() {
             </div>
           </div>
 
-          {/* Error banner */}
           {error && (
-            <div className="flex items-center gap-3 text-xs text-red-600 mb-2 animate-in fade-in slide-in-from-top-1 duration-300">
-              <button
-                onClick={() => setDeleteError(null)}
-                className="hover:text-red-800 transition-colors flex-shrink-0"
-                aria-label="Clear error"
-              >
-                <X size={14} />
-              </button>
-              <span className="text-gray-400">|</span>
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={14} />
-                <span>{error}</span>
-              </div>
-            </div>
+            <ErrorBanner message={error} onDismiss={() => setDeleteError(null)} className="mb-2" />
           )}
 
           {/* Table Container */}
           <div className="bg-white border border-gray-300 w-full relative">
             {loading && <LoadingOverlay message="Syncing network…" spinnerSize={16} />}
-            <DeploymentTable deployments={deployments} onDelete={suffix => setPending(suffix)} />
+            {!loading && deployments.length === 0 ? (
+              <EmptyState
+                title="No deployments yet"
+                description="Deploy a function to see it here."
+                icon={<Server size={28} />}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => navigate('/deploy/new')}
+                    className="min-h-11 border border-slate-300 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 transition-colors hover:bg-slate-100"
+                  >
+                    New Deploy
+                  </button>
+                }
+              />
+            ) : (
+              <DeploymentTable deployments={deployments} onDelete={suffix => setPending(suffix)} />
+            )}
           </div>
         </div>
       </div>

@@ -6,7 +6,6 @@ import {
   Code2,
   ArrowLeft,
   Plus,
-  AlertTriangle,
   Globe,
   ChevronDown,
   RefreshCw,
@@ -17,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
 import type { Deployment } from '@/shared/types';
+import { ErrorBanner } from '@/shared/ui';
 import { Spinner } from '@/shared/ui/Spinner';
 import {
   getPlanLabel,
@@ -763,18 +763,12 @@ export default function DeployRepositoryPage() {
             </div>
           )}
         </div>
-        {/* Error Banner */}
         {deployError && (
-          <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 animate-in fade-in duration-300">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5" strokeWidth={2} />
-            <div className="flex-1 text-sm">{deployError}</div>
-            <button
-              onClick={() => setDeployError('')}
-              className="text-red-400 hover:text-red-600 transition-colors"
-            >
-              <X size={16} strokeWidth={2} />
-            </button>
-          </div>
+          <ErrorBanner
+            message={deployError}
+            onDismiss={() => setDeployError('')}
+            className="rounded-lg"
+          />
         )}
 
         {/* Actions */}
