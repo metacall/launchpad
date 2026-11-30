@@ -99,7 +99,7 @@ export default function DeploymentsPage() {
           {/* Table Container */}
           <div className="bg-white border border-gray-300 w-full relative">
             {loading && <LoadingOverlay message="Syncing network…" spinnerSize={16} />}
-            {!loading && deployments.length === 0 ? (
+            {!loading && !error && deployments.length === 0 ? (
               <EmptyState
                 title="No deployments yet"
                 description="Deploy a function to see it here."
@@ -107,7 +107,7 @@ export default function DeploymentsPage() {
                 action={
                   <button
                     type="button"
-                    onClick={() => navigate('/deploy/new')}
+                    onClick={() => navigate('/deployments/new')}
                     className="min-h-11 border border-slate-300 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 transition-colors hover:bg-slate-100"
                   >
                     New Deploy
