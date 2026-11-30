@@ -5,7 +5,7 @@
 The dashboard already has a solid frontend base:
 
 - Auth screens, protected routes, and the main app shell are in place.
-- Dashboard, deployments list, deployment function, logs but now working , settings ui only, plans ui only, and chat routes all exist.
+- Dashboard, deployments list, deployment detail/function tester, logs viewer, settings, plans, and chat routes all exist (logs depend on the FaaS backend; plans and chat are UI-only).
 - ZIP deploy and repository deploy flows are wired to backend calls.
 - Unit tests and Playwright smoke tests are set up.
 
@@ -13,15 +13,16 @@ The dashboard already has a solid frontend base:
 ## Highest Priority
 
 - [ ] Align the auth story. The app stores auth in `localStorage`, while `VITE_FAAS_TOKEN` still appears in config and docs. Pick one clear development and runtime strategy.
-- [ ] Clean up the API layer. `src/lib/api/index.ts` points to a missing `./client`, while the app actually imports `@/lib/api-client` everywhere.
-- [ ] Make the README match reality. Keep setup, scripts, and feature status synced with the actual codebase.
+- [x] Clean up the API layer. `src/lib/api/index.ts` now cleanly re-exports from `../api-client` (matching `@/lib/api-client`).
+- [x] Make the README match reality. Setup, structure, scripts, and test counts are synced with the actual codebase.
 
 ## Product Gaps
 
 - [ ] Finish the plan and billing flow. `PlanPage` is still a UI-only checkout experience with no real payment or subscription integration.
 - [ ] Replace the simulated support chat with a real backend or assistant integration.
-- [ ] Turn local-only settings actions into real account actions, especially password update, billing history, and account deletion.
-- [ ] Add a clear success state after deployment so users know when a deploy is queued, building, ready, or failed.
+- [x] Wire real settings actions for password update (`api.changePassword`), CLI token refresh (`api.refresh`), and billing history (`api.listSubscriptionsDeploys`).
+- [ ] Wire or remove remaining Settings no-ops: `handleCancelSubscription` only re-fetches data and `handleDeleteAccount` only clears `localStorage` and logs out.
+- [x] Add a clear success/progress state after deployment (`DeploymentProgressCard` + `useDeploymentMonitor` show building, ready, and failed states).
 
 ## Deployment Flow Improvements
 
@@ -39,15 +40,16 @@ The dashboard already has a solid frontend base:
 
 ## Testing
 
-- [ ] Expand unit coverage beyond shared UI primitives into auth, deploy, logs, and route guards.
-- [ ] Grow Playwright coverage from smoke tests into real user journeys: login, deploy, inspect, delete, and settings.
+- [x] Expand unit coverage beyond shared UI primitives (18 files, 127 tests covering `api-client`, `runtime`, `useAuth`, auth pages, dashboard, deployments, wizards, and settings).
+- [ ] Add unit tests for `useLogs` / `LogsViewerPage` and `AppRouter` route guards.
+- [ ] Grow Playwright coverage from smoke tests into full user journeys (including deploy create/delete and logs once backend supports it).
 - [ ] Add a stable mock strategy for backend-dependent UI flows so tests do not rely on a live FaaS server for basic confidence.
 
 ## Repo Hygiene
 
-- [ ] Keep generated artifacts out of commits. `dist/`, `playwright-report/`, and `test-results/` should stay local-only.
-- [ ] Add a short contributor workflow for install, run, unit tests, and smoke tests.
-- [ ] Normalize naming and structure in docs so `Dashboard/` paths, scripts, and env usage are easy to follow.
+- [x] Keep generated artifacts out of commits. `dist/`, `playwright-report/`, and `test-results/` are excluded in `.gitignore`.
+- [x] Add a short contributor workflow for install, run, unit tests, and smoke tests.
+- [x] Normalize naming and structure in docs so `Dashboard/` paths, scripts, and env usage are easy to follow.
 
 ## Local Triad / Launchpad Support
 

@@ -27,16 +27,25 @@ npm run unit && npm run test
 ## Test Structure
 
 ```
-src/tests/unit/               # Unit tests (Vitest)
-├── api_client_test.ts        # API client error handling
-├── button_test.tsx           # Button component variants
-├── constants_test.ts         # Shared constants values
-├── error_boundary_test.tsx   # Error boundary component
-├── not_found_page_test.tsx   # 404 page rendering
-├── spinner_test.tsx          # Spinner component
-├── use_auth_test.tsx         # useAuth hook
-├── utils_test.ts             # Utility functions
-└── setup.ts                  # Vitest global setup
+src/tests/unit/                       # Unit tests (Vitest — 18 files, 127 tests)
+├── api_client_test.ts                # API client, error mapping, URL resolution
+├── button_test.tsx                   # Button component variants
+├── constants_test.ts                 # Shared constants values
+├── copy_button_test.tsx              # CopyButton & clipboard toast
+├── dashboard_page_test.tsx           # Dashboard overview & plan slots
+├── deploy_repository_page_test.tsx   # Git repo deploy, branches, rate limits
+├── deploy_wizard_page_test.tsx       # ZIP deploy wizard & validation
+├── deployment_function_page_test.tsx # Deployment detail & deletion
+├── deployments_page_test.tsx         # Deployments list & deletion
+├── error_boundary_test.tsx           # Error boundary component
+├── login_page_test.tsx               # Login form & outcomes
+├── not_found_page_test.tsx           # 404 page rendering
+├── runtime_config_test.tsx           # /__launchpad/config & local mode
+├── settings_page_test.tsx            # Settings, password update, token refresh
+├── signup_page_test.tsx              # Signup form & validation
+├── spinner_test.tsx                  # Spinner component
+├── use_auth_test.tsx                 # useAuth hook & localStorage
+└── utils_test.ts                     # Utility functions
 
 tests/                        # E2E tests (Playwright)
 ├── e2e/
@@ -81,7 +90,7 @@ tests/                        # E2E tests (Playwright)
 ### Commands
 
 ```bash
-npm run unit              # Run all unit tests (58 tests)
+npm run unit              # Run all unit tests (127 tests across 18 files)
 npm run unit:watch        # Watch mode (auto-rerun on change)
 npm run unit:ui           # UI dashboard
 npm run unit:coverage     # Coverage report
