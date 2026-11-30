@@ -83,7 +83,7 @@ Open an issue **only** if you want to report a bug or request a feature. Please 
 1. **Fork the repository** and create your branch from `main`.
 2. If you've added code that should be tested, **add tests**.
 3. If you've changed APIs or features, **mention the change in the PR description**.
-4. Ensure the test suite passes (`npm run unit` and `npm run test`).
+4. Ensure all checks pass (`npm run validate` for format, lint, typecheck, and unit tests; `npm run test` for Playwright E2E).
 5. Make sure your code lints and is formatted (`npm run lint` and `npm run format`).
 6. Submit your pull request!
 

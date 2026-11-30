@@ -105,9 +105,7 @@ Dashboard/
 │   │   ├── logs/             # Real-time log streaming
 │   │   ├── plan/             # Subscription & billing
 │   │   └── settings/         # User settings & API tokens
-│   ├── lib/                  # Utility libraries & helpers
-│   ├── pages/                # Route-level page components
-│   ├── services/             # API service layer (FaaS communication)
+│   ├── lib/                  # API client (@metacall/protocol wrapper), polyfills, utils
 │   ├── shared/               # Shared UI components, types, constants
 │   │   ├── ui/               # Reusable UI components
 │   │   ├── layout/           # Layout components (sidebar, header)
@@ -128,9 +126,12 @@ Dashboard/
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the local development server |
-| `npm run build` | Build the production application bundle |
+| `npm run dev` | Run `validate` (`predev`) and start the local development server |
+| `npm run dev:fast` | Start the local development server without pre-flight validation |
+| `npm run validate` / `check` | Run format check, lint, typecheck, and unit tests |
+| `npm run build` | Run `validate` (`prebuild`) and build the production bundle |
 | `npm run preview` | Preview the local production build |
+| `npm run typecheck` | Run TypeScript type checks (`tsc --noEmit`) |
 | `npm run lint` / `lint:fix` | Check and fix ESLint issues |
 | `npm run format` / `format:check` | Format files and check formatting with Prettier |
 | `npm run unit` | Run unit tests with Vitest |
