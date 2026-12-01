@@ -92,6 +92,38 @@ describe('DeployRepositoryPage Toast Notifications', () => {
       expect(toast.error).toHaveBeenCalledWith('Deploy failed: Build failed');
     });
   });
+
+  it('returns to the form and displays the error when monitoring fails after submit', async () => {
+    (api.add as Mock).mockResolvedValueOnce({ id: 'repo-1' });
+    (api.deploy as Mock).mockResolvedValueOnce({
+      prefix: 'metacall',
+      suffix: 'my-repo',
+      version: 'v1',
+    });
+
+    render(
+      <MemoryRouter>
+        <DeployRepositoryPage />
+      </MemoryRouter>,
+    );
+
+    const urlInput = screen.getByPlaceholderText('https://github.com/user/repo');
+    await userEvent.type(urlInput, 'https://github.com/user/my-repo');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deploy Repository' }));
+
+    expect(await screen.findByText('Deploying')).toBeInTheDocument();
+
+    act(() => {
+      mockOnFailed?.('Deployment "my-repo" failed while building.');
+    });
+
+    expect(
+      await screen.findByText('Deployment "my-repo" failed while building.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Deploying')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
+  });
 });
 
 describe('DeployRepositoryPage', () => {
