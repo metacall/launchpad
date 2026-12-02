@@ -45,6 +45,7 @@ export function useDeploymentMonitor({ target, onReady, onFailed }: UseDeploymen
 
       try {
         const deployment = await api.inspectByName(target.suffix, activeController.signal);
+        if (stopped) return;
         const nextStatus = deployment.status as ProgressStatusValue;
         setStatus(nextStatus);
 
@@ -63,6 +64,7 @@ export function useDeploymentMonitor({ target, onReady, onFailed }: UseDeploymen
         // The deployment can take a moment to appear in the inspect list.
       }
 
+      if (stopped) return;
       if (Date.now() - startedAt >= maxMonitorDurationMs) {
         stopped = true;
         onFailed(
