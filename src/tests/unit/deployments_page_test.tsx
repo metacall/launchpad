@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import DeploymentsPage from '@/features/deployments/pages/DeploymentsPage';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useDeployments } from '@/features/deployments/hooks/useDeployments';
 import { api } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -91,5 +92,56 @@ describe('DeploymentsPage Toast Notifications', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Delete failed, check server connection.');
     });
+  });
+});
+
+describe('DeploymentsPage states', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function LocationDisplay() {
+    const location = useLocation();
+    return <div data-testid="location">{location.pathname}</div>;
+  }
+
+  function renderWithLocation() {
+    return render(
+      <MemoryRouter initialEntries={['/deployments']}>
+        <DeploymentsPage />
+        <LocationDisplay />
+      </MemoryRouter>,
+    );
+  }
+
+  it('shows the empty state and links to the valid deploy route', async () => {
+    const user = userEvent.setup();
+    mockUseDeployments.mockReturnValue({
+      deployments: [],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderWithLocation();
+
+    expect(screen.getByText('No deployments yet')).toBeTruthy();
+    const newDeployButtons = screen.getAllByRole('button', { name: 'New Deploy' });
+    await user.click(newDeployButtons[newDeployButtons.length - 1]);
+    expect(screen.getByTestId('location')).toHaveTextContent('/deployments/new');
+  });
+
+  it('does not show the empty state while an error is displayed', () => {
+    mockUseDeployments.mockReturnValue({
+      deployments: [],
+      loading: false,
+      error: 'Failed to load deployments.',
+      refetch: vi.fn(),
+    });
+
+    renderWithLocation();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load deployments.');
+    expect(screen.queryByText('No deployments yet')).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { api, isApiError } from '@/lib/api-client';
 import { env } from '@/app/config/env';
 import type { Deployment } from '@/shared/types';
 import { SkeletonLoader } from '@/shared/ui/LoadingState';
+import { ErrorState } from '@/shared/ui';
 import { LanguageBadge } from '@/shared/ui/LanguageBadge';
 import { FunctionTester } from '@/features/deployments/components/FunctionTester';
 import { CopyButton } from '@/shared/ui/CopyButton';
@@ -135,23 +136,20 @@ export default function DeploymentDetailPage() {
     const isNetwork = Boolean(error?.toLowerCase().includes('unable to reach'));
     return (
       <div className="grow flex items-center justify-center p-6">
-        <div className="bg-white  max-w-md w-full text-center flex flex-col items-center gap-4">
-          <div className="p-3 bg-red-50 rounded-full">
-            <Box size={22} className="text-red-400" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-800">
-              {isNetwork ? 'Server Unreachable' : 'Deployment Not Found'}
-            </h2>
-            <p className="text-sm text-slate-500 mt-1.5">{error}</p>
-          </div>
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold hover:bg-slate-700 transition-colors"
-          >
-            <ArrowLeft size={14} /> Back to Dashboard
-          </button>
-        </div>
+        <ErrorState
+          title={isNetwork ? 'Server Unreachable' : 'Deployment Not Found'}
+          description={error ?? 'The requested deployment could not be found.'}
+          icon={<Box size={22} className="text-red-400" />}
+          action={
+            <button
+              onClick={() => navigate('/')}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold hover:bg-slate-700 transition-colors"
+            >
+              <ArrowLeft size={14} /> Back to Dashboard
+            </button>
+          }
+          className="max-w-md w-full"
+        />
       </div>
     );
   }

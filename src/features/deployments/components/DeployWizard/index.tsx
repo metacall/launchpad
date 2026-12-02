@@ -8,13 +8,13 @@ import {
   Plus,
   Eye,
   EyeOff,
-  AlertTriangle,
   X,
   Loader2,
   Code2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, isApiError } from '@/lib/api-client';
+import { ErrorBanner } from '@/shared/ui';
 import { SVGLoader } from '@/shared/ui/LoadingState';
 import JSZip from 'jszip';
 import type { TreeNode } from './TreeNodeView';
@@ -514,21 +514,11 @@ export default function DeployWizardPage() {
 
         {/* 2-Column Content */}
         {deployError && (
-          <div
-            role="alert"
-            className="mx-4 mt-4 flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 sm:mx-6"
-          >
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span className="min-w-0 break-words">{deployError}</span>
-            <button
-              type="button"
-              onClick={() => setDeployError('')}
-              className="ml-auto shrink-0 text-red-500 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
-              aria-label="Clear error"
-            >
-              <X size={14} />
-            </button>
-          </div>
+          <ErrorBanner
+            message={deployError}
+            onDismiss={() => setDeployError('')}
+            className="mx-4 mt-4 rounded sm:mx-6"
+          />
         )}
 
         <div className="flex flex-col lg:flex-row min-h-125">

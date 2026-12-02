@@ -35,7 +35,9 @@ The dashboard already has a solid frontend base:
 
 - [ ] Remove dead comments, rough edges, and placeholder copy across the UI.
 - [ ] Tighten mobile behavior on deployment and settings screens.
-- [ ] Standardize loading, empty, and error states so they feel like one product.
+- [x] Standardize loading, empty, and error states so they feel like one product. Shared
+      `ErrorState`/`ErrorBanner` primitives and all loading helpers are exported from
+      `src/shared/ui/index.ts`; deployments, wizard, repository and detail pages use them.
 - [ ] Add lightweight toast or banner feedback for save, deploy, delete, and retry actions.
 
 ## Testing
