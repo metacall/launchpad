@@ -196,6 +196,7 @@ export default function DeployRepositoryPage() {
       writeDeploymentPlan(deployment.suffix, plan);
       // Switch to the real monitor target
       setDeployTarget({ suffix: deployment.suffix, startedAt });
+      setSubmittingLabel(null);
     } catch (err: unknown) {
       const error = err as { response?: { data?: string }; message?: string };
       setDeployError(error?.response?.data ?? error?.message ?? 'Failed to deploy repository.');
@@ -219,6 +220,7 @@ export default function DeployRepositoryPage() {
     toast.error(`Deploy failed: ${message}`);
     setDeployError(message);
     setDeployTarget(null);
+    setSubmittingLabel(null);
   }, []);
 
   // Must be called unconditionally (React rules of hooks)
