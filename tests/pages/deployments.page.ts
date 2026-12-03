@@ -22,7 +22,8 @@ export class DeploymentsPage {
 
     this.heading = page.getByRole('heading', { name: 'Deployments', exact: true });
     this.subheading = page.locator('text=/Tracking|Fetching active/');
-    this.newDeployButton = page.getByRole('button', { name: /new deploy/i });
+    // The header action precedes the equally named action in the empty state.
+    this.newDeployButton = page.getByRole('button', { name: 'New Deploy', exact: true }).first();
     this.refreshButton = page.getByTitle('Refresh');
     this.homeButton = page.getByRole('button', { name: /home/i });
     this.tableContainer = page.locator('div.bg-white.border.border-gray-300');
