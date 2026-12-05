@@ -119,7 +119,6 @@ export default function DeploymentDetailPage() {
     } catch (err: unknown) {
       const msg = 'Failed to delete deployment: ' + ((err as Error).message ?? 'Unknown error');
       toast.error(msg);
-      setError(msg);
       setShowDeleteConfirm(false);
     } finally {
       setDeleting(false);
