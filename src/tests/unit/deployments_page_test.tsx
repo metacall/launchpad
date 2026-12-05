@@ -40,6 +40,7 @@ describe('DeploymentsPage Toast Notifications', () => {
       loading: false,
       error: null,
       refetch: vi.fn(),
+      clearError: vi.fn(),
     });
   });
 
@@ -79,7 +80,8 @@ describe('DeploymentsPage Toast Notifications', () => {
     expect(deleteButton).toHaveClass('w-11', 'h-11');
   });
 
-  it('calls toast.error on failed deployment deletion', async () => {
+  it('calls toast.error, closes the modal, and shows a dismissible banner on failed deletion', async () => {
+    const user = userEvent.setup();
     mockApiDelete.mockRejectedValueOnce(new Error('Network error'));
     renderPage();
 
@@ -92,6 +94,11 @@ describe('DeploymentsPage Toast Notifications', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Delete failed, check server connection.');
     });
+    expect(screen.queryByText('Delete deployment?')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Delete failed, check server connection.');
+
+    await user.click(screen.getByRole('button', { name: /clear error/i }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -121,6 +128,7 @@ describe('DeploymentsPage states', () => {
       loading: false,
       error: null,
       refetch: vi.fn(),
+      clearError: vi.fn(),
     });
 
     renderWithLocation();
@@ -131,17 +139,23 @@ describe('DeploymentsPage states', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/deployments/new');
   });
 
-  it('does not show the empty state while an error is displayed', () => {
+  it('does not show the empty state while an error is displayed and clears poll error on dismiss', async () => {
+    const user = userEvent.setup();
+    const clearError = vi.fn();
     mockUseDeployments.mockReturnValue({
       deployments: [],
       loading: false,
       error: 'Failed to load deployments.',
       refetch: vi.fn(),
+      clearError,
     });
 
     renderWithLocation();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Failed to load deployments.');
     expect(screen.queryByText('No deployments yet')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /clear error/i }));
+    expect(clearError).toHaveBeenCalledTimes(1);
   });
 });

@@ -9,7 +9,13 @@ import { DeleteModal, EmptyState, ErrorBanner, LoadingOverlay } from '@/shared/u
 
 export default function DeploymentsPage() {
   const navigate = useNavigate();
-  const { deployments, loading, error: pollError, refetch } = useDeployments();
+  const {
+    deployments,
+    loading,
+    error: pollError,
+    refetch,
+    clearError: clearPollError,
+  } = useDeployments();
 
   const [pendingDelete, setPending] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -32,6 +38,7 @@ export default function DeploymentsPage() {
     } catch {
       toast.error('Delete failed, check server connection.');
       setDeleteError('Delete failed, check server connection.');
+      setPending(null);
     } finally {
       setDeleting(false);
     }
@@ -93,7 +100,14 @@ export default function DeploymentsPage() {
           </div>
 
           {error && (
-            <ErrorBanner message={error} onDismiss={() => setDeleteError(null)} className="mb-2" />
+            <ErrorBanner
+              message={error}
+              onDismiss={() => {
+                setDeleteError(null);
+                clearPollError?.();
+              }}
+              className="mb-2"
+            />
           )}
 
           {/* Table Container */}

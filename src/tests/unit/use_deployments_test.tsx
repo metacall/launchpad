@@ -144,6 +144,20 @@ describe('useDeployments', () => {
     expect(mockedInspect).toHaveBeenCalledTimes(2);
   });
 
+  it('clears the active error when clearError is called', async () => {
+    mockedInspect.mockRejectedValueOnce(new Error('FaaS is not reachable'));
+    const { result } = renderHook(() => useDeployments());
+    await flush();
+
+    expect(result.current.error).toBe('FaaS is not reachable');
+
+    act(() => {
+      result.current.clearError();
+    });
+
+    expect(result.current.error).toBeNull();
+  });
+
   it('aborts the request and stops polling on unmount', async () => {
     const { unmount } = renderHook(() => useDeployments(1_000));
     await flush();

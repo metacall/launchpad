@@ -240,6 +240,7 @@ export default function DashboardPage() {
     loading,
     error: pollError,
     refetch,
+    clearError: clearPollError,
   } = useDeployments(hasPendingDeployments ? 3_000 : 30_000);
 
   const [pendingDelete, setPending] = useState<Deployment | null>(null);
@@ -351,7 +352,10 @@ export default function DashboardPage() {
         {error && (
           <div className="flex items-center gap-3 text-xs text-red-600 animate-in fade-in slide-in-from-top-1 duration-300">
             <button
-              onClick={() => setDeleteError(null)}
+              onClick={() => {
+                setDeleteError(null);
+                clearPollError?.();
+              }}
               className="hover:text-red-800 transition-colors flex-shrink-0"
               aria-label="Clear error"
             >
