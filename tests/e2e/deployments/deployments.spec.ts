@@ -69,11 +69,12 @@ test.describe('Deployments Page — Layout & Structure', () => {
     await expect(deploymentsPage.heading).toBeVisible();
   });
 
-  test('New Deploy button is visible', async ({ page }) => {
+  test('header New Deploy button is visible when the deployment list is empty', async ({ page }) => {
     await mockEmptyAPI(page);
     const deploymentsPage = new DeploymentsPage(page);
     await deploymentsPage.goto();
 
+    await expect(page.getByText('No deployments yet', { exact: true })).toBeVisible();
     await expect(deploymentsPage.newDeployButton).toBeVisible();
   });
 
@@ -102,11 +103,14 @@ test.describe('Deployments Page — Layout & Structure', () => {
     await expect(page).toHaveURL('/');
   });
 
-  test('clicking New Deploy navigates to /deployments/new', async ({ page }) => {
+  test('clicking header New Deploy navigates from the empty list to /deployments/new', async ({
+    page,
+  }) => {
     await mockEmptyAPI(page);
     const deploymentsPage = new DeploymentsPage(page);
     await deploymentsPage.goto();
 
+    await expect(page.getByText('No deployments yet', { exact: true })).toBeVisible();
     await deploymentsPage.clickNewDeploy();
     await expect(page).toHaveURL(/\/deployments\/new/);
   });
