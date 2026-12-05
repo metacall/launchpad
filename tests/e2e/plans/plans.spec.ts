@@ -106,14 +106,16 @@ test.describe('Plans Page — Plan Cards', () => {
     await expect(page.getByText('€80', { exact: false }).first()).toBeVisible({ timeout: 8_000 });
   });
 
-  test('each plan has a Select button', async ({ page }) => {
+  test('each plan shows a disabled Coming Soon button', async ({ page }) => {
     await mockAPIs(page);
     const plansPage = new PlansPage(page);
     await plansPage.goto();
 
-    await expect(plansPage.selectEssentialButton).toBeVisible();
-    await expect(plansPage.selectStandardButton).toBeVisible();
-    await expect(plansPage.selectPremiumButton).toBeVisible();
+    for (const card of [plansPage.essentialCard, plansPage.standardCard, plansPage.premiumCard]) {
+      const button = card.getByRole('button', { name: 'Coming Soon', exact: true });
+      await expect(button).toBeVisible();
+      await expect(button).toBeDisabled();
+    }
   });
 
   test('plan features list items are rendered', async ({ page }) => {
@@ -122,81 +124,5 @@ test.describe('Plans Page — Plan Cards', () => {
 
     await expect(page.getByText('Unlimited Functions').first()).toBeVisible({ timeout: 8_000 });
     await expect(page.getByText('Unlimited Builds').first()).toBeVisible();
-  });
-});
-
-test.describe('Plans Page — Checkout Modal', () => {
-  test('clicking Select Essential opens the checkout modal', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-
-    await expect(plansPage.checkoutHeading).toBeVisible({ timeout: 5_000 });
-  });
-
-  test('checkout modal shows the selected plan name', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-
-    await expect(page.getByText('Essential Plan', { exact: false }).last()).toBeVisible({ timeout: 5_000 });
-  });
-
-  test('checkout modal shows the Subscribe button', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-    await expect(plansPage.subscribeButton).toBeVisible({ timeout: 5_000 });
-  });
-
-  test('checkout modal shows payment fields', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-
-    await expect(page.getByPlaceholder('Card number')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByPlaceholder('Name')).toBeVisible();
-  });
-
-  test('closing checkout modal hides it', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-    await expect(plansPage.checkoutHeading).toBeVisible({ timeout: 5_000 });
-
-    // Close via the ArrowLeft button inside the modal header
-    await plansPage.closeCheckout();
-
-    await expect(plansPage.checkoutHeading).toBeHidden();
-  });
-
-  test('selecting Standard plan shows correct plan in checkout', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectStandardButton.click();
-
-    await expect(page.getByText('Standard Plan', { exact: false }).last()).toBeVisible({ timeout: 5_000 });
-  });
-
-  test('subscribe button is enabled in checkout modal', async ({ page }) => {
-    await mockAPIs(page);
-    const plansPage = new PlansPage(page);
-    await plansPage.goto();
-
-    await plansPage.selectEssentialButton.click();
-
-    await expect(plansPage.subscribeButton).toBeEnabled({ timeout: 5_000 });
   });
 });
