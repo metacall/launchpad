@@ -59,6 +59,14 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [dismissedError, setDismissedError] = useState(false);
+  const [prevError, setPrevError] = useState(error);
+
+  if (error !== prevError) {
+    setPrevError(error);
+    setDismissedError(false);
+  }
+
+  const showError = Boolean(error && !dismissedError);
 
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
@@ -111,13 +119,18 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
           className,
         )}
       >
-        {error && !dismissedError ? (
+        {showError ? (
           <>
-            <div className="flex items-center gap-2 px-4 py-2.5 bg-red-950/40 border border-red-800/40 rounded font-mono text-sm text-red-400">
+            <div
+              role="alert"
+              className="flex items-center gap-2 px-4 py-2.5 bg-red-950/40 border border-red-800/40 rounded font-mono text-sm text-red-400"
+            >
               <button
+                type="button"
                 onClick={() => setDismissedError(true)}
                 className="hover:text-red-300 transition-colors flex-shrink-0"
                 title="Dismiss error"
+                aria-label="Dismiss error"
               >
                 <X size={14} />
               </button>
@@ -205,6 +218,29 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
+
+      {showError && (
+        <div
+          role="alert"
+          className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-red-950/60 border-b border-red-800/50 font-mono text-xs text-red-300"
+        >
+          <span className="font-bold uppercase tracking-wider text-[9px] border border-red-700 px-1.5 py-0.5 rounded text-red-400 shrink-0">
+            ERR
+          </span>
+          <span className="flex-1 min-w-0 truncate" title={error ?? undefined}>
+            {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => setDismissedError(true)}
+            className="hover:text-red-100 transition-colors shrink-0"
+            title="Dismiss error"
+            aria-label="Dismiss error"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       {/* Log output */}
       <div
