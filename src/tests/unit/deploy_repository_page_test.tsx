@@ -8,7 +8,7 @@ import {
   type Mock,
   type MockInstance,
 } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import DeployRepositoryPage from '@/features/deployments/pages/DeployRepositoryPage';
 import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -56,6 +56,8 @@ describe('DeployRepositoryPage Toast Notifications', () => {
     mockOnFailed = undefined;
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('calls toast.success on successful deploy', async () => {
     render(
       <MemoryRouter>
@@ -94,6 +96,11 @@ describe('DeployRepositoryPage Toast Notifications', () => {
   });
 
   it('returns to the form and displays the error when monitoring fails after submit', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async url =>
+      String(url).includes('/branches')
+        ? Response.json([{ name: 'main' }])
+        : Response.json({ default_branch: 'main' }),
+    );
     (api.add as Mock).mockResolvedValueOnce({ id: 'repo-1' });
     (api.deploy as Mock).mockResolvedValueOnce({
       prefix: 'metacall',
@@ -110,7 +117,9 @@ describe('DeployRepositoryPage Toast Notifications', () => {
     const urlInput = screen.getByPlaceholderText('https://github.com/user/repo');
     await userEvent.type(urlInput, 'https://github.com/user/my-repo');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Deploy Repository' }));
+    const deploy = screen.getByRole('button', { name: 'Deploy Repository' });
+    await waitFor(() => expect(deploy).toBeEnabled());
+    await userEvent.click(deploy);
 
     expect(await screen.findByText('Deploying')).toBeInTheDocument();
 
@@ -158,6 +167,52 @@ describe('DeployRepositoryPage', () => {
       </MemoryRouter>,
     );
   };
+
+  it('waits for the new repository branch lookup before submitting', async () => {
+    let finishLookup!: (response: Response) => void;
+    const pendingBranches = new Promise<Response>(resolve => {
+      finishLookup = resolve;
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('source-one/branches')) {
+        return Response.json([{ name: 'main' }, { name: 'release' }]);
+      }
+      if (url.endsWith('/source-one')) return Response.json({ default_branch: 'main' });
+      if (url.includes('source-two/branches')) return pendingBranches;
+      if (url.endsWith('/source-two')) return Response.json({ default_branch: 'develop' });
+      return new Response(null, { status: 404 });
+    });
+    const add = vi.mocked(api.add);
+    add.mockClear();
+    add.mockRejectedValueOnce(new Error('Deployment intercepted in test'));
+
+    renderComponent();
+    const repository = screen.getByPlaceholderText('https://github.com/user/repo');
+    const deploy = screen.getByRole('button', { name: 'Deploy Repository' });
+    fireEvent.change(repository, { target: { value: 'https://github.com/example/source-one' } });
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'release' } });
+    expect(deploy).toBeEnabled();
+
+    const newUrl = 'https://github.com/example/source-two';
+    fireEvent.change(repository, { target: { value: newUrl } });
+    expect(deploy).toBeDisabled();
+    expect(screen.getByPlaceholderText('main')).toHaveValue('');
+
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.github.com/repos/example/source-two/branches?per_page=100',
+    );
+    expect(deploy).toBeDisabled();
+    fireEvent.click(deploy);
+    expect(add).not.toHaveBeenCalled();
+
+    await act(async () => finishLookup(Response.json([{ name: 'develop' }])));
+    expect(screen.getByRole('combobox')).toHaveValue('develop');
+    expect(deploy).toBeEnabled();
+    await act(async () => fireEvent.click(deploy));
+    expect(add).toHaveBeenCalledExactlyOnceWith(newUrl, 'develop');
+  });
 
   it('LP-0005: handles GitHub URLs correctly', async () => {
     fetchMock.mockImplementation((url: string) => {
@@ -438,5 +493,10 @@ describe('DeployRepositoryPage', () => {
     await typeRepoUrl('https://github.com/metacall/missing');
 
     expect(await screen.findByText(/Repository not found\./)).toBeInTheDocument();
+    const branch = screen.getByPlaceholderText('main');
+    expect(branch).toHaveValue('');
+    fireEvent.change(branch, { target: { value: 'manual-branch' } });
+    expect(branch).toHaveValue('manual-branch');
+    expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
   });
 });
