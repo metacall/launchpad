@@ -21,7 +21,7 @@ import type { TreeNode } from './TreeNodeView';
 import { TreeNodeView } from './TreeNodeView';
 import { TreeCheckbox } from './TreeCheckbox';
 import { EditorView } from './EditorView';
-import { type McConfig, buildJson } from './metacallConfig';
+import { type McConfig, buildJson, hasLoadableFiles, nonEmptyConfigs } from './metacallConfig';
 import type { Deployment } from '@/shared/types';
 import {
   getPlanLabel,
@@ -321,6 +321,12 @@ export default function DeployWizardPage() {
       setDeployError('Select at least one file to include in the deployment.');
       return;
     }
+    if (!hasLoadableFiles(selectedPaths)) {
+      setDeployError(
+        'Select at least one script to run (for example index.js or main.py), or include a metacall.json at the package root.',
+      );
+      return;
+    }
 
     submitInProgressRef.current = true;
 
@@ -346,7 +352,8 @@ export default function DeployWizardPage() {
           jszip.file(path, await entry.async('arraybuffer'));
         }
       }
-      mcConfigs.forEach((cfg, i) => {
+      // Skip configs without scripts; numbering stays contiguous.
+      nonEmptyConfigs(mcConfigs).forEach((cfg, i) => {
         jszip.file(`metacall-${i}.json`, buildJson(cfg.languageId, cfg.files));
       });
       const zipBlob = await jszip.generateAsync({ type: 'blob' });

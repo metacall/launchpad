@@ -384,3 +384,75 @@ describe('DeployWizardPage Toast Notifications', () => {
     expect(document.querySelector('button button')).toBeNull();
   });
 });
+
+describe('DeployWizardPage generated metacall configs', () => {
+  async function zipOf(files: Record<string, string>): Promise<File> {
+    const zip = new JSZip();
+    for (const [path, content] of Object.entries(files)) zip.file(path, content);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    return new File([blob], 'test.zip', { type: 'application/zip' });
+  }
+
+  async function uploadedZip(): Promise<JSZip> {
+    const uploaded = vi.mocked(api.upload).mock.calls[0][1] as File;
+    return new JSZip().loadAsync(await uploaded.arrayBuffer());
+  }
+
+  async function renderWizard(file: File) {
+    render(
+      <MemoryRouter initialEntries={[{ state: { file, plan: 'Free' } }]}>
+        <DeployWizardPage />
+      </MemoryRouter>,
+    );
+    const deployButton = await screen.findByRole('button', { name: 'Deploy' });
+    await waitFor(() => expect(deployButton).toBeEnabled());
+    return deployButton;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.upload).mockResolvedValue('resource-id');
+    vi.mocked(api.deploy).mockResolvedValue({ suffix: 'test', prefix: 'p', version: 'v1' });
+  });
+
+  it('blocks a deploy that has no scripts or root config, without uploading', async () => {
+    const deployButton = await renderWizard(await zipOf({ 'README.md': '# Hello' }));
+    fireEvent.click(deployButton);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Select at least one script to run');
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(api.deploy).not.toHaveBeenCalled();
+  });
+
+  it('uploads assets with a root metacall.json and adds no empty generated config', async () => {
+    const userConfig = '{"language_id":"node","path":".","scripts":["app.cjs"]}';
+    const deployButton = await renderWizard(
+      await zipOf({ 'README.md': '# Hello', 'metacall.json': userConfig }),
+    );
+    fireEvent.click(deployButton);
+
+    await waitFor(() => expect(api.deploy).toHaveBeenCalledTimes(1));
+    const zip = await uploadedZip();
+    expect(Object.keys(zip.files).sort()).toEqual(['README.md', 'metacall.json']);
+    expect(await zip.file('metacall.json')!.async('string')).toBe(userConfig);
+  });
+
+  it('skips an added config tab that has no scripts', async () => {
+    const deployButton = await renderWizard(
+      await zipOf({ 'index.js': 'module.exports = () => {};', 'README.md': '# Hello' }),
+    );
+    await screen.findByText('1 script');
+    fireEvent.click(screen.getByTitle('Add new metacall config'));
+    await screen.findByText('MC-0');
+    fireEvent.click(deployButton);
+
+    await waitFor(() => expect(api.deploy).toHaveBeenCalledTimes(1));
+    const zip = await uploadedZip();
+    expect(zip.file('metacall-1.json')).toBeNull();
+    expect(JSON.parse(await zip.file('metacall-0.json')!.async('string'))).toEqual({
+      language_id: 'node',
+      path: '.',
+      scripts: ['index.js'],
+    });
+  });
+});
