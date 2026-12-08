@@ -47,7 +47,7 @@ export default function PlanPage() {
         <div className="flex justify-end w-full mb-4">
           <button
             onClick={() => navigate(-1)}
-            className="p-1 px-3 border border-slate-300 rounded hover:bg-slate-100 transition-colors bg-white flex items-center justify-center text-slate-800"
+            className="p-1 px-3 max-sm:min-h-11 border border-slate-300 rounded hover:bg-slate-100 transition-colors bg-white flex items-center justify-center text-slate-800"
             title="Close Plans"
           >
             <ArrowLeft size={16} strokeWidth={2.5} className="mr-2" /> Back

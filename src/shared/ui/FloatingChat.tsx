@@ -13,7 +13,7 @@ export function FloatingChat() {
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
       {isOpen && (
-        <div className="w-[320px] sm:w-[380px] h-[500px] bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col mb-4 animate-in slide-in-from-bottom-5 fade-in duration-200 origin-bottom-right">
+        <div className="w-[min(320px,calc(100vw-3rem))] sm:w-[380px] h-[min(500px,calc(100dvh-8rem))] bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col mb-4 animate-in slide-in-from-bottom-5 fade-in duration-200 origin-bottom-right">
           <div className="bg-slate-900 px-4 py-3 flex justify-between items-center text-white relative overflow-hidden">
             {/* Subtle background glow */}
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 blur-2xl rounded-full translate-x-10 -translate-y-10"></div>
@@ -25,7 +25,8 @@ export function FloatingChat() {
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="text-gray-400 hover:text-white transition-colors p-1 relative z-10"
+              className="text-gray-400 hover:text-white transition-colors p-1 max-sm:min-w-11 max-sm:min-h-11 flex items-center justify-center relative z-10"
+              aria-label="Close chat"
             >
               <X size={18} strokeWidth={2.5} />
             </button>

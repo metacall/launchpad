@@ -25,7 +25,7 @@ export default function NotFoundPage() {
 
         <button
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-gray-600 text-white hover:bg-slate-800 transition-colors cursor-pointer Check out our"
+          className="inline-flex items-center gap-2 px-4 py-2 max-sm:min-h-11 text-sm font-medium rounded-md bg-gray-600 text-white hover:bg-slate-800 transition-colors cursor-pointer Check out our"
         >
           <Home size={14} />
           Go back home

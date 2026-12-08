@@ -64,7 +64,7 @@ export default function SignupPage() {
           <Link
             to="/login"
             state={location.state}
-            className="text-gray-500 hover:text-blue-500 transition-colors"
+            className="max-sm:inline-flex max-sm:items-center max-sm:justify-center max-sm:min-h-11 max-sm:min-w-11 text-gray-500 hover:text-blue-500 transition-colors"
           >
             Login
           </Link>
@@ -132,7 +132,7 @@ export default function SignupPage() {
                 type="button"
                 tabIndex={-1}
                 onClick={() => setShowPassword(v => !v)}
-                className="absolute right-0 top-2.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
+                className="absolute right-0 top-2.5 max-sm:-m-3.5 max-sm:p-3.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -160,7 +160,7 @@ export default function SignupPage() {
                 type="button"
                 tabIndex={-1}
                 onClick={() => setShowConfirm(v => !v)}
-                className="absolute right-0 top-2.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
+                className="absolute right-0 top-2.5 max-sm:-m-3.5 max-sm:p-3.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
                 aria-label={showConfirm ? 'Hide confirmation' : 'Show confirmation'}
               >
                 {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -170,7 +170,10 @@ export default function SignupPage() {
 
           {/* Terms */}
           <div className="flex items-start mt-6">
-            <div className="flex items-center h-5">
+            <label
+              htmlFor="terms"
+              className="flex items-center h-5 max-sm:h-auto max-sm:-m-3.5 max-sm:p-3.5 cursor-pointer"
+            >
               <input
                 id="terms"
                 type="checkbox"
@@ -178,7 +181,7 @@ export default function SignupPage() {
                 onChange={e => setTerms(e.target.checked)}
                 className="focus:ring-0 focus:ring-offset-0 h-4 w-4 text-blue-500 border-gray-300 rounded-none bg-transparent cursor-pointer"
               />
-            </div>
+            </label>
             <div className="ml-3 text-sm">
               <label htmlFor="terms" className="font-medium text-gray-800 cursor-pointer">
                 I accept the{' '}
@@ -209,7 +212,7 @@ export default function SignupPage() {
               <button
                 type="button"
                 onClick={() => setError('')}
-                className="hover:text-red-800 transition-colors flex-shrink-0"
+                className="max-sm:-m-3.5 max-sm:p-3.5 hover:text-red-800 transition-colors flex-shrink-0"
                 aria-label="Clear error"
               >
                 <X size={14} />
@@ -229,7 +232,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto text-gray-500 border border-gray-300 font-medium py-2.5 px-6 hover:bg-gray-500 hover:border-gray-500 hover:text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 text-sm uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto max-sm:min-h-11 text-gray-500 border border-gray-300 font-medium py-2.5 px-6 hover:bg-gray-500 hover:border-gray-500 hover:text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 text-sm uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Creating account…' : 'Create Account'}
             </button>
@@ -242,7 +245,7 @@ export default function SignupPage() {
           href="https://metacall.io/docs"
           target="_blank"
           rel="noreferrer"
-          className="text-sm text-blue-500 hover:text-opacity-80 transition-colors flex items-center gap-1"
+          className="text-sm text-blue-500 hover:text-opacity-80 transition-colors flex items-center gap-1 max-sm:min-h-11 max-sm:min-w-11 w-fit"
         >
           Help
         </a>

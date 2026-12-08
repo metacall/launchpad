@@ -480,8 +480,9 @@ export default function DeployRepositoryPage() {
         <div className="flex items-start gap-3">
           <button
             onClick={() => navigate('/deployments/new')}
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-lg transition-colors shrink-0 mt-1"
+            className="flex items-center justify-center p-2 max-sm:min-h-11 max-sm:min-w-11 text-slate-400 hover:text-slate-600 rounded-lg transition-colors shrink-0 mt-1"
             title="Back"
+            aria-label="Back"
           >
             <ArrowLeft size={18} strokeWidth={1.5} />
           </button>
@@ -649,7 +650,7 @@ export default function DeployRepositoryPage() {
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
           <button
             onClick={() => setEnvExpanded(!envExpanded)}
-            className="w-full px-4 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors flex items-center justify-between"
+            className="w-full px-4 py-2 max-sm:min-h-11 border-b border-slate-100 hover:bg-slate-50 transition-colors flex items-center justify-between"
           >
             <h2 className="text-sm lg:text-[10px] font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
               <Code2 size={16} className="text-blue-600" strokeWidth={1.5} />
@@ -778,7 +779,7 @@ export default function DeployRepositoryPage() {
           <button
             onClick={handleDeploy}
             disabled={deploying || !repositoryUrl.trim() || !plan}
-            className="flex items-center justify-center gap-2 px-8 py-2.5  text-black border text-sm font-bold hover:bg-gray-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            className="flex items-center justify-center gap-2 px-8 py-2.5 max-sm:min-h-11 text-black border text-sm font-bold hover:bg-gray-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             title={
               !plan
                 ? 'Select a plan first to deploy'

@@ -59,7 +59,7 @@ export default function DeploymentsPage() {
         />
       )}
 
-      <div className="grow flex flex-col items-center justify-start p-4 sm:p-8 pt-6 sm:pt-10 bg-slate-50/50 animate-in fade-in duration-500">
+      <div className="grow flex flex-col items-center justify-start px-0 py-4 sm:p-8 pt-6 sm:pt-10 bg-slate-50/50 animate-in fade-in duration-500">
         <div className="w-full max-w-6xl flex flex-col gap-6 relative">
           {/* Page header */}
           <div className="flex flex-wrap items-end justify-between gap-4 pb-2 border-b border-slate-500">
@@ -83,14 +83,15 @@ export default function DeploymentsPage() {
                 Home
               </button>
               <button
-                className="flex items-center justify-center w-11 h-11 bg-white hover:bg-gray-200 hover:translate-y-px hover:translate-x-px text-gray-600 active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
+                className="flex shrink-0 items-center justify-center w-11 h-11 bg-white hover:bg-gray-200 hover:translate-y-px hover:translate-x-px text-gray-600 active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
                 onClick={refetch}
                 title="Refresh"
+                aria-label="Refresh deployments"
               >
                 <RefreshCw size={16} />
               </button>
               <button
-                className="flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 font-bold text-black hover:bg-gray-500 hover:text-white active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
+                className="flex items-center justify-center gap-2 min-h-11 px-3 sm:px-5 py-2.5 font-bold whitespace-nowrap text-black hover:bg-gray-500 hover:text-white active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
                 onClick={() => navigate('/deployments/new')}
               >
                 <Plus size={16} strokeWidth={3} />

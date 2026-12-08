@@ -36,7 +36,8 @@ export function CopyButton({ text }: CopyButtonProps) {
     <button
       onClick={handleCopy}
       title="Copy to clipboard"
-      className="p-1 text-[--color-text-muted] hover:text-[--color-primary] transition-colors"
+      className="inline-flex items-center justify-center p-1 max-sm:min-h-11 max-sm:min-w-11 text-[--color-text-muted] hover:text-[--color-primary] transition-colors"
+      aria-label="Copy to clipboard"
     >
       {copied ? <Check size={13} className="text-[--color-status-ready]" /> : <Copy size={13} />}
     </button>

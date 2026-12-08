@@ -77,8 +77,9 @@ export default function LogsViewerPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(`/deployments/${deployment.suffix}`)}
-              className="p-1.5 bg-white text-slate-600 border border-gray-200 hover:bg-gray-100 hover:text-slate-900 transition-all rounded-sm"
+              className="flex shrink-0 items-center justify-center p-1.5 max-sm:min-h-11 max-sm:min-w-11 bg-white text-slate-600 border border-gray-200 hover:bg-gray-100 hover:text-slate-900 transition-all rounded-sm"
               title="Back to Details"
+              aria-label="Back to details"
             >
               <ArrowLeft size={14} strokeWidth={2.5} />
             </button>
@@ -104,7 +105,7 @@ export default function LogsViewerPage() {
           <button
             onClick={refetch}
             disabled={loadingLogs}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider hover:bg-gray-50 hover:text-slate-900 transition-all disabled:opacity-50 rounded-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-11 bg-white border border-gray-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider hover:bg-gray-50 hover:text-slate-900 transition-all disabled:opacity-50 rounded-sm"
             title="Refresh logs"
           >
             <RefreshCw size={12} className={loadingLogs ? 'animate-spin' : ''} />

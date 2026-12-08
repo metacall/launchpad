@@ -157,7 +157,7 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
           <button
             onClick={() => setLevelFilter('all')}
             className={clsx(
-              'shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border rounded transition-colors',
+              'shrink-0 px-2 py-0.5 max-sm:min-h-11 text-[10px] font-bold uppercase tracking-wider border rounded transition-colors',
               levelFilter === 'all'
                 ? 'border-slate-500 text-slate-200 bg-slate-700/60'
                 : 'border-slate-700 text-slate-500 hover:border-slate-600 hover:text-slate-400',
@@ -170,7 +170,7 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
               key={l}
               onClick={() => setLevelFilter(prev => (prev === l ? 'all' : l))}
               className={clsx(
-                'shrink-0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border rounded transition-colors',
+                'shrink-0 px-2 py-0.5 max-sm:min-h-11 text-[10px] font-bold uppercase tracking-wider border rounded transition-colors',
                 levelFilter === l
                   ? LEVEL_BADGE[l].filterCls
                   : 'border-slate-700 text-slate-500 hover:border-slate-600 hover:text-slate-400',
@@ -185,8 +185,9 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
         <button
           onClick={() => setWrap(w => !w)}
           title={wrap ? 'Disable line wrap' : 'Enable line wrap'}
+          aria-label={wrap ? 'Disable line wrap' : 'Enable line wrap'}
           className={clsx(
-            'shrink-0 flex items-center justify-center w-7 h-7 border rounded transition-colors',
+            'shrink-0 flex items-center justify-center w-7 h-7 max-sm:w-11 max-sm:h-11 border rounded transition-colors',
             wrap
               ? 'border-slate-500 text-slate-200 bg-slate-700/60'
               : 'border-slate-700 text-slate-500 hover:border-slate-600 hover:text-slate-400',
@@ -199,7 +200,7 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
         <button
           onClick={handleCopy}
           title="Copy visible logs"
-          className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 border border-slate-700 hover:border-slate-500 hover:text-slate-300 rounded transition-colors"
+          className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 max-sm:min-h-11 text-[10px] font-bold uppercase tracking-wider text-slate-500 border border-slate-700 hover:border-slate-500 hover:text-slate-300 rounded transition-colors"
         >
           {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
           {copied ? 'Copied' : 'Copy'}
