@@ -308,8 +308,9 @@ export default function DeploymentDetailPage() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => navigate('/')}
-                  className="p-1.5 rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
+                  className="flex shrink-0 items-center justify-center p-1.5 max-sm:min-h-11 max-sm:min-w-11 rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
                   title="Back"
+                  aria-label="Back"
                 >
                   <ArrowLeft size={15} />
                 </button>
@@ -349,8 +350,9 @@ export default function DeploymentDetailPage() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={fetchDeployment}
-                  className="p-1.5 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors"
+                  className="flex items-center justify-center p-1.5 max-sm:min-h-11 max-sm:min-w-11 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors"
                   title="Refresh"
+                  aria-label="Refresh deployment"
                 >
                   <RefreshCw size={13} />
                 </button>
@@ -364,7 +366,7 @@ export default function DeploymentDetailPage() {
 
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-500 bg-white hover:bg-red-50 hover:border-red-200 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-11 text-xs font-semibold text-red-500 bg-white hover:bg-red-50 hover:border-red-200 transition-colors"
                 >
                   <Trash2 size={12} />
                   Delete
@@ -387,7 +389,7 @@ export default function DeploymentDetailPage() {
                   aria-selected={activeSection === section}
                   aria-controls="deployment-detail-panel"
                   onClick={() => setActiveSection(section)}
-                  className={`shrink-0 rounded px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                  className={`shrink-0 rounded px-3 py-2 max-sm:min-h-11 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
                     activeSection === section
                       ? 'bg-slate-800 text-white'
                       : 'text-slate-600 hover:bg-slate-200'

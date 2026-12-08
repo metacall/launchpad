@@ -41,7 +41,7 @@ export function LocalModeSettings({ faasUrl }: LocalModeSettingsProps) {
               href="https://dashboard.metacall.io"
               target="_blank"
               rel="noreferrer"
-              className="w-full flex justify-between items-center px-4 py-3 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold"
+              className="w-full flex justify-between items-center px-4 py-3 max-sm:min-h-11 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold"
             >
               dashboard.metacall.io
               <ExternalLink size={14} className="text-gray-400" />

@@ -22,18 +22,17 @@ export function DeploymentTable({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full text-left border-collapse">
-        <thead>
+      <table className="block sm:table w-full text-left border-collapse">
+        <thead className="hidden sm:table-header-group">
           <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-500 uppercase tracking-widest">
             <th className="py-3 px-4 font-bold">Name</th>
             <th className="py-3 px-4 font-bold hidden md:table-cell">Language</th>
             <th className="py-3 px-4 font-bold">Status</th>
-            {/* i dont want to show the endpoint int he small screem  */}
             <th className="py-3 px-4 font-bold hidden sm:table-cell">Endpoint</th>
             <th className="py-3 px-4 font-bold text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 hover:bg-white bg-white">
+        <tbody className="block sm:table-row-group divide-y divide-gray-100 hover:bg-white bg-white">
           {deployments.map(dep => {
             const baseUrl = env.FAAS_URL.replace(/\/+$/, '');
             const endpoint = `${baseUrl}/${dep.prefix}/${dep.suffix}/v1/call`;
@@ -44,13 +43,13 @@ export function DeploymentTable({
             return (
               <tr
                 key={dep.suffix}
-                className="group hover:bg-white/15 border border-transparent  cursor-pointer"
+                className="group flex flex-wrap items-center sm:table-row hover:bg-white/15 border border-transparent cursor-pointer"
                 onClick={() => {
                   navigate(`/deployments/${dep.suffix}`);
                 }}
               >
-                <td className="py-3 px-4">
-                  <span className="font-bold text-slate-600 text-sm group-hover:text-gray-600 transition-colors">
+                <td className="basis-full px-4 pt-3 pb-1 sm:basis-auto sm:py-3">
+                  <span className="font-bold text-slate-600 text-sm max-sm:wrap-anywhere group-hover:text-gray-600 transition-colors">
                     {dep.suffix}
                   </span>
                 </td>
@@ -63,8 +62,8 @@ export function DeploymentTable({
                     )}
                   </div>
                 </td>
-                <td className="py-3 px-4">
-                  <div className="min-w-28">
+                <td className="flex-1 min-w-0 px-4 pb-2 sm:py-3">
+                  <div className="sm:min-w-28">
                     <StatusBadge status={status} />
                     {isProcessing && (
                       <div className="mt-1.5 max-w-24">
@@ -89,7 +88,7 @@ export function DeploymentTable({
                     </span>
                   </div>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="px-2 pb-1 sm:py-3 sm:px-4 text-right">
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={e => {
@@ -98,6 +97,7 @@ export function DeploymentTable({
                       }}
                       className="inline-flex items-center justify-center w-11 h-11 text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors border border-transparent"
                       title="View Details"
+                      aria-label={`View details for ${dep.suffix}`}
                     >
                       <ExternalLink size={14} />
                     </button>
@@ -109,6 +109,7 @@ export function DeploymentTable({
                         }}
                         className="inline-flex items-center justify-center w-11 h-11 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors border border-transparent"
                         title="Delete Deployment"
+                        aria-label={`Delete ${dep.suffix}`}
                       >
                         <Trash2 size={14} />
                       </button>
