@@ -80,7 +80,7 @@ Open an issue **only** if you want to report a bug or request a feature. Please 
 
 **Please open an issue before starting a Pull Request** unless it's a typo or a really obvious fix. A PR may be rejected if no issue was created first to discuss the need for the change.
 
-1. **Fork the repository** and create your branch from `main`.
+1. **Fork the repository** and create your branch from `master`.
 2. If you've added code that should be tested, **add tests**.
 3. If you've changed APIs or features, **mention the change in the PR description**.
 4. Ensure all checks pass (`npm run validate` for format, lint, typecheck, and unit tests; `npm run test` for Playwright E2E).
@@ -108,8 +108,8 @@ To set up the project locally:
 
 1. **Clone your fork:**
    ```bash
-   git clone https://github.com/YOUR-USERNAME/dashboard.git
-   cd Dashboard
+   git clone https://github.com/YOUR-USERNAME/launchpad.git
+   cd launchpad
    ```
 2. **Install dependencies:**
    ```bash
