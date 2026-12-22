@@ -12,6 +12,15 @@ The dashboard already has a solid frontend base:
 
 ## Highest Priority
 
+- [ ] Rebase/pull upstream `metacall/launchpad` `master` into local fork (local `review` branch is behind upstream `#54`, `#59`, `#77`, `#78`, `#84`, `#85`, `#86`, `#88`, `#89`, `#90`, `#98`, `#100`).
+- [ ] Review and merge open upstream PRs to complete Launchpad v1:
+  - `#79`: Restore 401 auto-logout after Axios removal
+  - `#74`: Startup auth session validation via `GET /validate` (after scoping to auth changes)
+  - `#75`: Account hardening & Settings cleanup (remove `handleCancelSubscription` no-op)
+  - `#94`, `#95`, `#96`, `#103`, `#104`, `#106`: Open deploy/UI/test fixes (`delete` error handling, monitor deadline, `New Deploy` test locator, branch detection wait, skip empty ZIP configs, mobile responsiveness)
+  - `#80`: Updated `docs/06-status-and-issues.md` audit (after syncing merged PRs & billing endpoints)
+  - `#47`, `#48`, `#55`: `@metacall/launchpad` CLI wrapper, FaaS proxy, flags, and readiness probe
+  - *(Note: PR `#105` / Issue `#62` for `VITE_AUTH_URL` in `.env.example` can be closed as won't-fix, matching `#63`.)*
 - [ ] Align the auth story. The app stores auth in `localStorage`, while `VITE_FAAS_TOKEN` still appears in config and docs. Pick one clear development and runtime strategy.
 - [x] Clean up the API layer. `src/lib/api/index.ts` now cleanly re-exports from `../api-client` (matching `@/lib/api-client`).
 - [x] Make the README match reality. Setup, structure, scripts, and test counts are synced with the actual codebase.
@@ -26,16 +35,17 @@ The dashboard already has a solid frontend base:
 
 ## Deployment Flow Improvements
 
-- [ ] Validate ZIP contents more clearly before deploy and surface better errors when `metacall.json` or generated config is wrong.
+- [x] Validate ZIP contents more clearly before deploy, redact secrets/paths in errors, and guard duplicate submissions (shipped upstream in `#54`).
 - [ ] Improve repository deployment feedback for invalid URLs, empty branches, rate limits, and provider-specific failures.
-- [ ] Expose more deployment metadata in the detail page, especially environment variables, status history, and richer runtime info.
-- [ ] Revisit the plan-to-launchpad logic on the dashboard so plan cards, free tier behavior, and deployment states feel consistent.
+- [ ] Expose deployment environment variables and richer runtime info in the detail page Config panel (blocked on `metacall/faas` `/api/inspect` + `@metacall/protocol` `Deployment` type — Issue `#53`).
+- [ ] Revisit the plan-to-launchpad logic on the dashboard so plan cards, free tier behavior, and local-mode slots (`isLocalMode()`) feel consistent.
 
 ## Ui Standardize 
 
 - [ ] Remove dead comments, rough edges, and placeholder copy across the UI.
-- [ ] Tighten mobile behavior on deployment and settings screens.
-- [ ] Standardize loading, empty, and error states so they feel like one product.
+- [x] Add mobile tab navigation on the deployment detail page (shipped upstream in `#54`).
+- [ ] Tighten mobile behavior on remaining settings/wizard screens.
+- [x] Standardize loading, empty, and error states so they feel like one product (shipped upstream in `#85`; error dismissal & polling banners further fixed in `#98` and `#100`).
 - [ ] Add lightweight toast or banner feedback for save, deploy, delete, and retry actions.
 
 ## Testing
@@ -73,18 +83,12 @@ Shipped in #32 (`src/app/config/runtime.ts`, `src/app/config/env.ts`, `src/main.
       `AppRouter.tsx`, but because `useAuth` (`src/features/auth/hooks/useAuth.tsx`)
       treats `isLocalMode()` as already signed in, so the route guard never redirects.
 
-Still open (none of these exist yet — verified against the current code):
+Still open / upstream sync status:
 
-- [ ] Add a "Local mode — no account" empty state on the Settings page
-      (`src/features/settings/pages/SettingsPage.tsx` still renders the CLI Token,
-      password, and Billing History panels unconditionally).
-- [ ] Hide or disable the billing/CLI-token panels on Settings in local mode (same
-      file — `api.refresh()` and `api.changePassword()` have no local FaaS route to
-      call).
-- [ ] Add a "FaaS URL" field in Settings that writes to `localStorage['faas_url']`
-      (`LS_FAAS_URL_KEY` in `src/shared/constants/index.ts` is read by `api-client.ts`
-      but nothing in the UI writes to it yet).
+- [x] Add a "Local mode — no account" empty state on the Settings page (`LocalModeSettings.tsx`, shipped upstream in `#59`).
+- [x] Hide or disable the billing/CLI-token panels on Settings in local mode (`SettingsPage.tsx`, shipped upstream in `#59`).
+- [x] Add a "FaaS URL" field in Settings that writes to `localStorage['faas_url']` (shipped upstream in `#77`).
 - [ ] Decide what Dashboard plan slots and the Deploy wizard's plan gate should do in
       local mode (currently ungated by `isLocalMode()` anywhere).
-- [ ] Decide what the Logs page should show when FaaS returns its
-      `"TODO: Implement Logs..."` stub instead of real log lines.
+- [ ] Implement real logs in `metacall/faas` (`faas/src/controller/logs.ts` currently returns `"TODO: Implement Logs..."` on `master`/`config`; Launchpad Issue `#51`).
+- [ ] Publish `@metacall/launchpad` CLI wrapper to npm (Issue `#44`, PRs `#47`, `#48`, `#55`).
