@@ -65,6 +65,7 @@ describe('DeploymentFunctionPage Toast Notifications', () => {
       <MemoryRouter initialEntries={['/deployments/test-suffix']}>
         <Routes>
           <Route path="/deployments/:suffix" element={<DeploymentFunctionPage />} />
+          <Route path="/" element={<h1>Dashboard</h1>} />
         </Routes>
       </MemoryRouter>,
     );
@@ -113,7 +114,7 @@ describe('DeploymentFunctionPage Toast Notifications', () => {
     });
   });
 
-  it('calls toast.error on failed deletion', async () => {
+  it('keeps the loaded deployment available to retry after a failed deletion', async () => {
     mockInspect.mockResolvedValueOnce({
       suffix: 'test-suffix',
       prefix: 'test-prefix',
@@ -122,7 +123,7 @@ describe('DeploymentFunctionPage Toast Notifications', () => {
       packages: {},
       runners: [],
     } as never);
-    mockDelete.mockRejectedValueOnce(new Error('Delete Error'));
+    mockDelete.mockRejectedValueOnce(new Error('Delete Error')).mockResolvedValueOnce(undefined);
 
     renderPage();
 
@@ -139,6 +140,17 @@ describe('DeploymentFunctionPage Toast Notifications', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to delete deployment: Delete Error');
     });
+    expect(screen.getByText('test-suffix')).toBeInTheDocument();
+    expect(screen.queryByText('Deployment Not Found')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete deployment?')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(mockDelete).toHaveBeenCalledTimes(2);
+    expect(mockDelete).toHaveBeenLastCalledWith('test-prefix', 'test-suffix', 'v1');
+    expect(mockInspect).toHaveBeenCalledTimes(1);
   });
 
   it('shows the inspection API environment-variable limitation in Config', async () => {
