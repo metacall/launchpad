@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Plus, X, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Home, Plus, RefreshCw, Server } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeployments } from '@/features/deployments/hooks/useDeployments';
 import { api } from '@/lib/api-client';
 import { DeploymentTable } from '@/features/deployments/components/DeploymentTable';
-import { LoadingOverlay } from '@/shared/ui/LoadingState';
-import { DeleteModal } from '@/shared/ui/DeleteModal';
+import { DeleteModal, EmptyState, ErrorBanner, LoadingOverlay } from '@/shared/ui';
 
 export default function DeploymentsPage() {
   const navigate = useNavigate();
-  const { deployments, loading, error: pollError, refetch } = useDeployments();
+  const {
+    deployments,
+    loading,
+    error: pollError,
+    refetch,
+    clearError: clearPollError,
+  } = useDeployments();
 
   const [pendingDelete, setPending] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -33,6 +38,7 @@ export default function DeploymentsPage() {
     } catch {
       toast.error('Delete failed, check server connection.');
       setDeleteError('Delete failed, check server connection.');
+      setPending(null);
     } finally {
       setDeleting(false);
     }
@@ -69,7 +75,7 @@ export default function DeploymentsPage() {
             </div>
             <div className="flex items-center gap-2">
               <button
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-gray-600 bg-white hover:bg-gray-200 active:translate-y-0.5 transition-all"
+                className="flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 text-sm font-semibold text-gray-600 bg-white hover:bg-gray-200 active:translate-y-0.5 transition-all"
                 onClick={() => navigate('/')}
                 title="Back to Dashboard"
               >
@@ -77,14 +83,14 @@ export default function DeploymentsPage() {
                 Home
               </button>
               <button
-                className="flex items-center justify-center p-2.5 bg-white hover:bg-gray-200 hover:translate-y-px hover:translate-x-px text-gray-600 active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
+                className="flex items-center justify-center w-11 h-11 bg-white hover:bg-gray-200 hover:translate-y-px hover:translate-x-px text-gray-600 active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
                 onClick={refetch}
                 title="Refresh"
               >
                 <RefreshCw size={16} />
               </button>
               <button
-                className="flex items-center gap-2 px-5 py-2.5 font-bold text-black hover:bg-gray-500 hover:text-white active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
+                className="flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 font-bold text-black hover:bg-gray-500 hover:text-white active:shadow-none active:translate-y-0.5 active:translate-x-0.5 transition-all"
                 onClick={() => navigate('/deployments/new')}
               >
                 <Plus size={16} strokeWidth={3} />
@@ -93,28 +99,38 @@ export default function DeploymentsPage() {
             </div>
           </div>
 
-          {/* Error banner */}
           {error && (
-            <div className="flex items-center gap-3 text-xs text-red-600 mb-2 animate-in fade-in slide-in-from-top-1 duration-300">
-              <button
-                onClick={() => setDeleteError(null)}
-                className="hover:text-red-800 transition-colors flex-shrink-0"
-                aria-label="Clear error"
-              >
-                <X size={14} />
-              </button>
-              <span className="text-gray-400">|</span>
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={14} />
-                <span>{error}</span>
-              </div>
-            </div>
+            <ErrorBanner
+              message={error}
+              onDismiss={() => {
+                setDeleteError(null);
+                clearPollError?.();
+              }}
+              className="mb-2"
+            />
           )}
 
           {/* Table Container */}
           <div className="bg-white border border-gray-300 w-full relative">
             {loading && <LoadingOverlay message="Syncing network…" spinnerSize={16} />}
-            <DeploymentTable deployments={deployments} onDelete={suffix => setPending(suffix)} />
+            {!loading && !error && deployments.length === 0 ? (
+              <EmptyState
+                title="No deployments yet"
+                description="Deploy a function to see it here."
+                icon={<Server size={28} />}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => navigate('/deployments/new')}
+                    className="min-h-11 border border-slate-300 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 transition-colors hover:bg-slate-100"
+                  >
+                    New Deploy
+                  </button>
+                }
+              />
+            ) : (
+              <DeploymentTable deployments={deployments} onDelete={suffix => setPending(suffix)} />
+            )}
           </div>
         </div>
       </div>

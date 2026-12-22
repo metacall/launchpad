@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -8,13 +8,13 @@ import {
   Plus,
   Eye,
   EyeOff,
-  AlertTriangle,
   X,
   Loader2,
   Code2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api } from '@/lib/api-client';
+import { api, isApiError } from '@/lib/api-client';
+import { ErrorBanner } from '@/shared/ui';
 import { SVGLoader } from '@/shared/ui/LoadingState';
 import JSZip from 'jszip';
 import type { TreeNode } from './TreeNodeView';
@@ -27,6 +27,7 @@ import {
   getPlanLabel,
   normalizePlan,
   readStoredPlan,
+  resolveDeploymentPlan,
   toDeployPlan,
   writeDeploymentPlan,
   writeStoredPlan,
@@ -65,6 +66,53 @@ function buildTree(paths: string[]): TreeNode {
   return root;
 }
 
+function redactDeployError(rawMessage: string, envRows: EnvRow[]): string {
+  const line = rawMessage.split(/\r?\n/, 1)[0].trim();
+  if (!line) {
+    return '';
+  }
+  const secrets = envRows.map(row => row.value).filter(value => value.length > 0);
+  const redacted = secrets.reduce(
+    (safeMessage, secret) => safeMessage.split(secret).join('[redacted]'),
+    line,
+  );
+  return redacted
+    .replace(/\b(jwt|bearer)\s+\S+/gi, '$1 [redacted]')
+    .replace(/\b[A-Z]:\\(?:[^\s\\]+\\)*[^\s\\]*/gi, '[path]')
+    .replace(/\/(?:home|tmp|var|usr|app|workspace|Users)\/[^\s]*/gi, '[path]');
+}
+
+function getSafeDeployError(error: unknown, envRows: EnvRow[]): string {
+  if (isApiError(error)) {
+    if (!error.status) {
+      return 'Unable to reach the FaaS server. Check your connection and try again.';
+    }
+    if (error.status === 400 || error.status === 422) {
+      const serverMessage = error.message ? redactDeployError(error.message, envRows) : '';
+      return (
+        serverMessage ||
+        'The FaaS server rejected the request. Check the package configuration and try again.'
+      );
+    }
+    if (error.status === 401 || error.status === 403) {
+      return 'FaaS authorization failed. Check your access and try again.';
+    }
+    if (error.status === 413) {
+      return 'The package is too large to upload.';
+    }
+    if (error.status >= 500) {
+      return 'The FaaS server encountered an error. Try again shortly.';
+    }
+    return `The FaaS request failed (HTTP ${error.status}). Please try again.`;
+  }
+
+  const message =
+    error instanceof Error
+      ? error.message.split(/\r?\n/, 1)[0]
+      : 'The operation could not be completed.';
+  return redactDeployError(message, envRows) || 'The operation could not be completed.';
+}
+
 export default function DeployWizardPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -96,6 +144,7 @@ export default function DeployWizardPage() {
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [loadingDeployments, setLoadingDeployments] = useState(true);
   const [slotOccupied, setSlotOccupied] = useState(false);
+  const submitInProgressRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -145,9 +194,7 @@ export default function DeployWizardPage() {
         navigate('/plans', { replace: true });
         return;
       }
-      const activeCount = deployments.filter(
-        d => normalizePlan((d as Deployment & { plan?: string }).plan) === plan,
-      ).length;
+      const activeCount = deployments.filter(d => resolveDeploymentPlan(d) === plan).length;
       if (activeCount >= (subscriptions[plan] || 0)) {
         setSlotOccupied(true);
       }
@@ -179,18 +226,24 @@ export default function DeployWizardPage() {
         const zip = await jszip.loadAsync(file!);
         if (!active) return;
         const paths = Object.keys(zip.files);
+        const filePaths = paths.filter(path => !zip.files[path].dir);
+        if (filePaths.length === 0) {
+          setDeployError('The ZIP package does not contain any files.');
+          setLoadingZip(false);
+          return;
+        }
 
         const root = buildTree(paths);
         setTree(root);
 
         // Select all files by default
-        const allFiles = new Set<string>();
-        Object.values(zip.files).forEach(z => {
-          if (!z.dir) allFiles.add(z.name);
-        });
-        setSelectedPaths(allFiles);
-      } catch (error) {
-        if (active) console.error('Failed to parse zip', error);
+        setSelectedPaths(new Set(filePaths));
+        setDeployError('');
+      } catch {
+        if (active)
+          setDeployError(
+            'Unable to read this ZIP package: not a valid .zip archive. Please choose a valid .zip file.',
+          );
       } finally {
         if (active) setLoadingZip(false);
       }
@@ -226,6 +279,7 @@ export default function DeployWizardPage() {
 
   const handleToggle = (path: string, isDirectory: boolean) => {
     const next = new Set(selectedPaths);
+    setDeployError('');
 
     if (isDirectory && tree) {
       const node = findNodeByPath(tree, path);
@@ -248,8 +302,27 @@ export default function DeployWizardPage() {
   };
 
   const handleDeploy = async () => {
-    if (!file) return;
+    if (submitInProgressRef.current || !file) return;
     setDeployError('');
+
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      setDeployError('Choose a valid .zip package before deploying.');
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setDeployError('The ZIP package exceeds the 100 MB upload limit.');
+      return;
+    }
+    if (loadingZip) {
+      setDeployError('Wait for package validation to finish before deploying.');
+      return;
+    }
+    if (selectedPaths.size === 0) {
+      setDeployError('Select at least one file to include in the deployment.');
+      return;
+    }
+
+    submitInProgressRef.current = true;
 
     // Compute deploy name from filename — no API needed yet
     const deployName = file.name
@@ -262,6 +335,7 @@ export default function DeployWizardPage() {
     setDeployTarget({ suffix: deployName, startedAt });
     setDeploying(true);
 
+    let operation: 'package preparation' | 'upload' | 'deployment' = 'package preparation';
     try {
       // Rebuild zip: only include user-selected files, then inject metacall-{i}.json configs
       const jszip = new JSZip();
@@ -278,23 +352,32 @@ export default function DeployWizardPage() {
       const zipBlob = await jszip.generateAsync({ type: 'blob' });
       const deployFile = new File([zipBlob], file.name, { type: 'application/zip' });
 
+      operation = 'upload';
       await api.upload(deployName, deployFile);
 
       const envVars = envRows
         .filter(r => r.name.trim())
         .map(r => ({ name: r.name.trim(), value: r.value }));
 
+      operation = 'deployment';
       const deployment = await api.deploy(deployName, envVars, toDeployPlan(plan), 'Package');
       writeDeploymentPlan(deployment.suffix, plan);
       // Update with real suffix from server (in case it differs from local name)
       setDeployTarget({ suffix: deployment.suffix, startedAt });
     } catch (error) {
-      console.error('Deploy failed', error);
-      const err = error as { response?: { data?: string }; message?: string };
-      setDeployError(err?.response?.data || err?.message || 'Failed to deploy package.');
+      const action =
+        operation === 'upload'
+          ? 'Upload failed'
+          : operation === 'deployment'
+            ? 'Deployment request failed'
+            : 'Package validation failed';
+      const safeError = getSafeDeployError(error, envRows);
+      toast.error(safeError);
+      setDeployError(`${action}: ${safeError}`);
       setDeployTarget(null);
     } finally {
       setDeploying(false);
+      submitInProgressRef.current = false;
     }
   };
 
@@ -430,6 +513,14 @@ export default function DeployWizardPage() {
         </div>
 
         {/* 2-Column Content */}
+        {deployError && (
+          <ErrorBanner
+            message={deployError}
+            onDismiss={() => setDeployError('')}
+            className="mx-4 mt-4 rounded sm:mx-6"
+          />
+        )}
+
         <div className="flex flex-col lg:flex-row min-h-125">
           {/* Left Column: File Tree */}
           <div className="w-full lg:w-1/3 flex flex-col p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-gray-100 bg-white">
@@ -526,21 +617,26 @@ export default function DeployWizardPage() {
               </div>
 
               <div className="mt-4 bg-white border border-slate-200 rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setEnvExpanded(!envExpanded)}
-                  className="w-full px-4 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors flex items-center justify-between"
-                >
-                  <h3 className="text-sm lg:text-[10px] font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                    <Code2 size={16} className="text-blue-600" strokeWidth={1.5} />
-                    Environment Variables
-                  </h3>
-                  <div className="flex items-center gap-2">
+                {/* Sibling buttons: a <button> must not be nested inside another <button>. */}
+                <div className="w-full border-b border-slate-100 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setEnvExpanded(!envExpanded)}
+                    aria-expanded={envExpanded}
+                    className="grow px-4 py-2 text-left hover:bg-slate-50 transition-colors"
+                  >
+                    <h3 className="text-sm lg:text-[10px] font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                      <Code2 size={16} className="text-blue-600" strokeWidth={1.5} />
+                      Environment Variables
+                    </h3>
+                  </button>
+                  <div className="flex items-center gap-2 pr-4">
                     {envExpanded && (
                       <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          setEnvRows([...envRows, { id: nextEnvId, name: '', value: '' }]);
-                        }}
+                        type="button"
+                        onClick={() =>
+                          setEnvRows([...envRows, { id: nextEnvId, name: '', value: '' }])
+                        }
                         className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
                         title="Add environment variable"
                       >
@@ -548,13 +644,24 @@ export default function DeployWizardPage() {
                         <span className="hidden sm:inline">Add Var</span>
                       </button>
                     )}
-                    <ChevronDown
-                      size={18}
-                      className={`text-slate-400 transition-transform duration-200 ${envExpanded ? 'rotate-180' : ''}`}
-                      strokeWidth={1.5}
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setEnvExpanded(!envExpanded)}
+                      aria-label={
+                        envExpanded
+                          ? 'Collapse environment variables'
+                          : 'Expand environment variables'
+                      }
+                      className="p-1 rounded hover:bg-slate-50 transition-colors"
+                    >
+                      <ChevronDown
+                        size={18}
+                        className={`text-slate-400 transition-transform duration-200 ${envExpanded ? 'rotate-180' : ''}`}
+                        strokeWidth={1.5}
+                      />
+                    </button>
                   </div>
-                </button>
+                </div>
 
                 {envExpanded && (
                   <div className="px-6 py-4 border-t border-slate-100 animate-in fade-in duration-200">
@@ -653,26 +760,13 @@ export default function DeployWizardPage() {
             {/* Footer Action */}
             <div className="p-4 sm:p-6 border-t border-gray-200 bg-gray-50/80 mt-auto flex flex-col sm:flex-row justify-between items-center gap-4">
               <div className="flex-1 w-full">
-                {deployError && (
-                  <div className="w-full max-w-5xl flex items-center gap-2 text-xs text-red-600 mb-4 animate-in fade-in slide-in-from-top-2 duration-300 z-20">
-                    <button
-                      onClick={() => setDeployError('')}
-                      className="text-red-400 hover:text-red-600 transition-colors flex-shrink-0"
-                      aria-label="Clear error"
-                    >
-                      <X size={14} />
-                    </button>
-                    <span className="text-gray-400">|</span>
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle size={14} />
-                      <span>{deployError}</span>
-                    </div>
-                  </div>
-                )}
+                <span className="sr-only" aria-live="polite">
+                  {deployError}
+                </span>
               </div>
               <button
                 onClick={handleDeploy}
-                disabled={deploying}
+                disabled={deploying || loadingZip}
                 className="w-full sm:w-auto px-6 sm:px-8 py-2.5 text-[15px] font-bold text-gray-600 hover:text-white bg-white border border-gray-300 rounded-md hover:bg-gray-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {deploying ? <Loader2 size={16} className="animate-spin" /> : null}

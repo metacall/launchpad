@@ -68,6 +68,13 @@ function getPlanClasses(plan?: string) {
   return PLAN_CLASSES[normalizePlan(plan)] ?? PLAN_CLASSES[Plans.Essential];
 }
 
+function hasActiveSubscription(subscriptions: Record<string, number>, plan: string): boolean {
+  return Object.entries(subscriptions).some(
+    ([subscriptionPlan, count]) =>
+      count > 0 && normalizePlan(subscriptionPlan) === normalizePlan(plan),
+  );
+}
+
 // Deploy row
 function DeployRow({ onClick, plusHover }: { onClick: () => void; plusHover: string }) {
   return (
@@ -134,7 +141,7 @@ function LaunchpadCard({ dep }: { dep: Deployment }) {
       </div>
       <div className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50 transition-colors">
         <span className="text-smd font-medium text-slate-700">Manage Function</span>
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wide">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-gray-50 text-emerald-700 border border-emerald-200 uppercase tracking-wide">
           Active
         </span>
       </div>
@@ -233,6 +240,7 @@ export default function DashboardPage() {
     loading,
     error: pollError,
     refetch,
+    clearError: clearPollError,
   } = useDeployments(hasPendingDeployments ? 3_000 : 30_000);
 
   const [pendingDelete, setPending] = useState<Deployment | null>(null);
@@ -344,7 +352,10 @@ export default function DashboardPage() {
         {error && (
           <div className="flex items-center gap-3 text-xs text-red-600 animate-in fade-in slide-in-from-top-1 duration-300">
             <button
-              onClick={() => setDeleteError(null)}
+              onClick={() => {
+                setDeleteError(null);
+                clearPollError?.();
+              }}
               className="hover:text-red-800 transition-colors flex-shrink-0"
               aria-label="Clear error"
             >
@@ -379,10 +390,10 @@ export default function DashboardPage() {
                         (d as unknown as Record<string, unknown>).plan as string | undefined,
                       ) === planId,
                   )}
-                  hasSubscription={Boolean(subscriptions[planId] && subscriptions[planId] > 0)}
+                  hasSubscription={hasActiveSubscription(subscriptions, planId)}
                   onClick={() => {
-                    writeStoredPlan(planId);
-                    if (subscriptions[planId]) {
+                    if (hasActiveSubscription(subscriptions, planId)) {
+                      writeStoredPlan(planId);
                       navigate('/deployments/new', { state: { plan: planId } });
                     } else {
                       navigate('/plans', { state: { plan: planId } });

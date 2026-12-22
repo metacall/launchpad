@@ -7,6 +7,7 @@ interface UseDeploymentsResult {
   loading: boolean;
   error: string | null;
   refetch: () => void;
+  clearError: () => void;
 }
 
 export function useDeployments(pollIntervalMs = 30_000): UseDeploymentsResult {
@@ -54,5 +55,11 @@ export function useDeployments(pollIntervalMs = 30_000): UseDeploymentsResult {
     };
   }, [pollIntervalMs, tick]);
 
-  return { deployments, loading, error, refetch: () => setTick(t => t + 1) };
+  return {
+    deployments,
+    loading,
+    error,
+    refetch: () => setTick(t => t + 1),
+    clearError: () => setError(null),
+  };
 }

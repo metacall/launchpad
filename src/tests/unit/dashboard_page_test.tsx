@@ -41,6 +41,7 @@ describe('DashboardPage Toast Notifications', () => {
       loading: false,
       error: null,
       refetch: vi.fn(),
+      clearError: vi.fn(),
     });
   });
 
@@ -83,5 +84,21 @@ describe('DashboardPage Toast Notifications', () => {
         'Failed to delete deployment: Dashboard network error',
       );
     });
+  });
+
+  it('clears poll error when the error dismiss button is clicked', () => {
+    const clearError = vi.fn();
+    mockUseDeployments.mockReturnValue({
+      deployments: [],
+      loading: false,
+      error: 'Failed to fetch deployments',
+      refetch: vi.fn(),
+      clearError,
+    });
+    renderPage();
+
+    expect(screen.getByText('Failed to fetch deployments')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear error' }));
+    expect(clearError).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,6 +8,7 @@ const EXT_MAP: Record<string, string> = {
   mjs: 'node',
   cjs: 'node',
   ts: 'ts',
+  tsx: 'ts',
   py: 'py',
   pyw: 'py',
   rb: 'rb',
@@ -29,9 +30,9 @@ const LANG_LABEL: Record<string, string> = {
   wasm: 'WASM',
 };
 
-function detectLang(file: string): string {
+function detectLang(file: string): string | undefined {
   const ext = file.split('.').pop()?.toLowerCase() ?? '';
-  return EXT_MAP[ext] ?? 'node';
+  return EXT_MAP[ext];
 }
 
 // Component
@@ -54,6 +55,8 @@ export function EditorView({
     const groups: Record<string, string[]> = {};
     for (const f of selectedFiles) {
       const lang = detectLang(f);
+      // Non-script files (README, package.json, assets…) are still uploaded, just not loaded
+      if (!lang) continue;
       if (!groups[lang]) groups[lang] = [];
       groups[lang].push(f);
     }
@@ -220,8 +223,8 @@ export function EditorView({
               const parts: Array<{ text: string; color?: string }> = [];
               let lastIdx = 0;
 
-              // Match key names (before colon with quotes)
-              const keyRegex = /"([^"]+)"(?=:)/g;
+              // Match key names (before colon with quotes); `\.` keeps escaped quotes inside the string
+              const keyRegex = /"((?:[^"\\]|\\.)+)"(?=:)/g;
               let match;
               while ((match = keyRegex.exec(line)) !== null) {
                 if (match.index > lastIdx) {
@@ -234,7 +237,7 @@ export function EditorView({
               // Match string values (after colon with quotes)
               if (lastIdx < line.length) {
                 const remaining = line.slice(lastIdx);
-                const valueRegex = /: "([^"]+)"| {4}"([^"]+)"/g;
+                const valueRegex = /: "((?:[^"\\]|\\.)+)"| {4}"((?:[^"\\]|\\.)+)"/g;
                 let lastValueIdx = 0;
                 let valueMatch;
                 while ((valueMatch = valueRegex.exec(remaining)) !== null) {

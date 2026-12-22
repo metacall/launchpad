@@ -6,7 +6,6 @@ import {
   Code2,
   ArrowLeft,
   Plus,
-  AlertTriangle,
   Globe,
   ChevronDown,
   RefreshCw,
@@ -17,11 +16,13 @@ import {
 import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
 import type { Deployment } from '@/shared/types';
+import { ErrorBanner } from '@/shared/ui';
 import { Spinner } from '@/shared/ui/Spinner';
 import {
   getPlanLabel,
   normalizePlan,
   readStoredPlan,
+  resolveDeploymentPlan,
   toDeployPlan,
   writeDeploymentPlan,
   writeStoredPlan,
@@ -33,6 +34,25 @@ interface EnvRow {
   id: number;
   name: string;
   value: string;
+}
+
+// GitHub reports an exhausted quota as 403 with X-RateLimit-Remaining: 0, GitLab as 429.
+function rateLimitMessage(res: Response, provider: 'GitHub' | 'GitLab'): string | null {
+  if (res.ok) return null;
+  const limited =
+    res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0');
+  if (!limited) return null;
+  const reset = res.headers.get('x-ratelimit-reset') ?? res.headers.get('ratelimit-reset');
+  const retryAfter = res.headers.get('retry-after');
+  const resetAt = reset
+    ? Number(reset) * 1000
+    : retryAfter
+      ? Date.now() + Number(retryAfter) * 1000
+      : NaN;
+  const when = Number.isFinite(resetAt)
+    ? `after ${new Date(resetAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    : 'later';
+  return `${provider} API rate limit reached. Try again ${when}.`;
 }
 
 export default function DeployRepositoryPage() {
@@ -62,6 +82,9 @@ export default function DeployRepositoryPage() {
   // submittingLabel is set immediately on click so the progress screen renders before the API call
   const [submittingLabel, setSubmittingLabel] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitInProgressRef = useRef(false);
+  const providerRequestRef = useRef(0);
+  const languageRequestRef = useRef(0);
 
   const [subscriptions, setSubscriptions] = useState<Record<string, number>>({});
   const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
@@ -121,9 +144,7 @@ export default function DeployRepositoryPage() {
         navigate('/plans', { replace: true });
         return;
       }
-      const activeCount = deployments.filter(
-        d => normalizePlan((d as Deployment & { plan?: string }).plan) === plan,
-      ).length;
+      const activeCount = deployments.filter(d => resolveDeploymentPlan(d) === plan).length;
       if (activeCount >= (subscriptions[plan] || 0)) {
         setSlotOccupied(true);
       }
@@ -135,6 +156,7 @@ export default function DeployRepositoryPage() {
   }, [plan]);
 
   const handleDeploy = async () => {
+    if (submitInProgressRef.current) return;
     // Check if plan is selected
     if (!plan) {
       navigate('/plans', { replace: true });
@@ -145,6 +167,7 @@ export default function DeployRepositoryPage() {
       setDeployError('Repository URL is required.');
       return;
     }
+    submitInProgressRef.current = true;
 
     // Derive a display label from the URL immediately (no API needed)
     const urlLabel =
@@ -173,6 +196,7 @@ export default function DeployRepositoryPage() {
       writeDeploymentPlan(deployment.suffix, plan);
       // Switch to the real monitor target
       setDeployTarget({ suffix: deployment.suffix, startedAt });
+      setSubmittingLabel(null);
     } catch (err: unknown) {
       const error = err as { response?: { data?: string }; message?: string };
       setDeployError(error?.response?.data ?? error?.message ?? 'Failed to deploy repository.');
@@ -180,6 +204,7 @@ export default function DeployRepositoryPage() {
       setSubmittingLabel(null);
     } finally {
       setDeploying(false);
+      submitInProgressRef.current = false;
     }
   };
 
@@ -195,6 +220,7 @@ export default function DeployRepositoryPage() {
     toast.error(`Deploy failed: ${message}`);
     setDeployError(message);
     setDeployTarget(null);
+    setSubmittingLabel(null);
   }, []);
 
   // Must be called unconditionally (React rules of hooks)
@@ -230,6 +256,7 @@ export default function DeployRepositoryPage() {
   // Auto-fetch branches when URL changes
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const requestId = ++providerRequestRef.current;
     setBranches([]);
     setBranchFetchError('');
     setDetectedLanguages('');
@@ -248,6 +275,9 @@ export default function DeployRepositoryPage() {
             fetch(`https://api.github.com/repos/${info.owner}/${info.repo}`),
             fetch(`https://api.github.com/repos/${info.owner}/${info.repo}/branches?per_page=100`),
           ]);
+          const rateLimited =
+            rateLimitMessage(repoRes, 'GitHub') ?? rateLimitMessage(branchRes, 'GitHub');
+          if (rateLimited) throw new Error(rateLimited);
           if (!repoRes.ok)
             throw new Error(repoRes.status === 404 ? 'Repository not found.' : 'GitHub API error.');
           const repoData = (await repoRes.json()) as { default_branch?: string };
@@ -260,6 +290,9 @@ export default function DeployRepositoryPage() {
             fetch(`https://gitlab.com/api/v4/projects/${encoded}`),
             fetch(`https://gitlab.com/api/v4/projects/${encoded}/repository/branches?per_page=100`),
           ]);
+          const rateLimited =
+            rateLimitMessage(projRes, 'GitLab') ?? rateLimitMessage(branchRes, 'GitLab');
+          if (rateLimited) throw new Error(rateLimited);
           if (!projRes.ok)
             throw new Error(projRes.status === 404 ? 'Repository not found.' : 'GitLab API error.');
           const projData = (await projRes.json()) as { default_branch?: string };
@@ -274,12 +307,14 @@ export default function DeployRepositoryPage() {
           if (b === defaultBranch) return 1;
           return a.localeCompare(b);
         });
+        if (requestId !== providerRequestRef.current) return;
         setBranches(names);
         setBranchName(prev => (prev.trim() && names.includes(prev.trim()) ? prev : defaultBranch));
       } catch (err: unknown) {
+        if (requestId !== providerRequestRef.current) return;
         setBranchFetchError((err as Error).message ?? 'Could not fetch branches.');
       } finally {
-        setBranchLoading(false);
+        if (requestId === providerRequestRef.current) setBranchLoading(false);
       }
     }, 700);
 
@@ -297,6 +332,7 @@ export default function DeployRepositoryPage() {
     if (!info) return;
 
     let active = true;
+    const requestId = ++languageRequestRef.current;
 
     let rawUrl = '';
     if (info.provider === 'github') {
@@ -317,7 +353,7 @@ export default function DeployRepositoryPage() {
             languages?: string[];
           };
 
-          if (!active) return;
+          if (!active || requestId !== languageRequestRef.current) return;
 
           let langs: string[] = [];
 
@@ -729,18 +765,12 @@ export default function DeployRepositoryPage() {
             </div>
           )}
         </div>
-        {/* Error Banner */}
         {deployError && (
-          <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 animate-in fade-in duration-300">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5" strokeWidth={2} />
-            <div className="flex-1 text-sm">{deployError}</div>
-            <button
-              onClick={() => setDeployError('')}
-              className="text-red-400 hover:text-red-600 transition-colors"
-            >
-              <X size={16} strokeWidth={2} />
-            </button>
-          </div>
+          <ErrorBanner
+            message={deployError}
+            onDismiss={() => setDeployError('')}
+            className="rounded-lg"
+          />
         )}
 
         {/* Actions */}
