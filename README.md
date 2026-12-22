@@ -70,8 +70,8 @@ A complete walk-through of the primary developer workflow — deployment managem
 1. Fork the repository by clicking **Fork** on the top right of the main repository.
 2. Clone your fork:
    ```bash
-   git clone https://github.com/<your-username>/dashboard.git
-   cd Dashboard
+   git clone https://github.com/<your-username>/launchpad.git
+   cd launchpad
    ```
 3. Install dependencies:
    ```bash
