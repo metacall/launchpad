@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { LS_EMAIL_KEY } from '@/shared/constants';
 
 function loadLogoImage(): Promise<HTMLImageElement | null> {
   return new Promise(resolve => {
@@ -173,7 +174,7 @@ function generateInvoicePDF(
   doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
 
   let col2Y = currentY + 18;
-  const userEmail = localStorage.getItem('faas_email') || 'jose@metacall.io';
+  const userEmail = localStorage.getItem(LS_EMAIL_KEY) || 'jose@metacall.io';
   const customerName = userEmail.includes('jose') ? 'José Antonio Dominguez' : 'MetaCall Customer';
   doc.text(customerName, col2X, col2Y);
   col2Y += 15;
