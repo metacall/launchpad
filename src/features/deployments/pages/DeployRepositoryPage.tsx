@@ -66,6 +66,8 @@ export default function DeployRepositoryPage() {
   );
 
   const [repositoryUrl, setRepositoryUrl] = useState('');
+  const [showRepositoryUrlError, setShowRepositoryUrlError] = useState(false);
+  const repositoryUrlInputRef = useRef<HTMLInputElement>(null);
   const [branchName, setBranchName] = useState('');
   const [branches, setBranches] = useState<string[]>([]);
   const [branchLoading, setBranchLoading] = useState(false);
@@ -165,6 +167,12 @@ export default function DeployRepositoryPage() {
 
     if (!repositoryUrl.trim()) {
       setDeployError('Repository URL is required.');
+      return;
+    }
+    const urlInput = repositoryUrlInputRef.current;
+    if (urlInput?.validity.typeMismatch) {
+      setShowRepositoryUrlError(true);
+      urlInput.focus();
       return;
     }
     submitInProgressRef.current = true;
@@ -519,23 +527,33 @@ export default function DeployRepositoryPage() {
             {/* Repository URL */}
             <div className="md:col-span-2 flex flex-col gap-6">
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-900">
+                <label htmlFor="repository-url" className="text-sm font-semibold text-slate-900">
                   Repository URL <span className="text-red-500">*</span>
                 </label>
                 <div className="flex items-center gap-3 border border-slate-200 rounded-lg px-4 py-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/10 transition-all">
                   <Globe size={16} className="text-slate-400 shrink-0" strokeWidth={1.5} />
                   <input
+                    id="repository-url"
+                    ref={repositoryUrlInputRef}
                     type="url"
                     inputMode="url"
+                    aria-invalid={showRepositoryUrlError}
+                    aria-describedby={showRepositoryUrlError ? 'repository-url-error' : undefined}
                     value={repositoryUrl}
                     onChange={e => {
                       setRepositoryUrl(e.target.value);
+                      setShowRepositoryUrlError(false);
                       if (deployError) setDeployError('');
                     }}
                     placeholder="https://github.com/user/repo"
                     className="flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
                   />
                 </div>
+                {showRepositoryUrlError && (
+                  <p id="repository-url-error" role="alert" className="text-xs text-red-600">
+                    Enter a valid repository URL.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
