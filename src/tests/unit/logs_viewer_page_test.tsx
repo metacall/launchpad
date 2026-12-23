@@ -25,7 +25,7 @@ it('keeps deployment log requests and displayed lines scoped to the current rout
     resolveBeta = resolve;
   });
   vi.mocked(api.inspectByName).mockImplementation(async suffix =>
-    suffix === 'beta' ? beta : ({ suffix, prefix: 'first', status: 'running' } as Deployment),
+    suffix === 'beta' ? beta : ({ suffix, prefix: 'first', status: 'ready' } as Deployment),
   );
   vi.mocked(api.logs)
     .mockResolvedValueOnce('2026-10-24T12:00:00Z [INFO] - app | alpha started')
@@ -44,7 +44,7 @@ it('keeps deployment log requests and displayed lines scoped to the current rout
   await user.click(screen.getByText('Open beta'));
   expect(api.logs).toHaveBeenCalledTimes(1);
 
-  resolveBeta({ suffix: 'beta', prefix: 'second', status: 'stopped' } as Deployment);
+  resolveBeta({ suffix: 'beta', prefix: 'second', status: 'fail' } as Deployment);
   await screen.findByText('second');
   expect(api.logs).toHaveBeenLastCalledWith('beta', 'second', 'deploy', expect.any(AbortSignal));
   expect(screen.queryByText(/alpha started/)).not.toBeInTheDocument();
