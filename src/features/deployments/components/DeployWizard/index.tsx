@@ -13,6 +13,7 @@ import {
   Code2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { pathIsMetaCallJson } from '@metacall/protocol';
 import { api, isApiError } from '@/lib/api-client';
 import { ErrorBanner } from '@/shared/ui';
 import { SVGLoader } from '@/shared/ui/LoadingState';
@@ -338,6 +339,7 @@ export default function DeployWizardPage() {
     let operation: 'package preparation' | 'upload' | 'deployment' = 'package preparation';
     try {
       // Rebuild zip: only include user-selected files, then inject metacall-{i}.json configs
+      // when the selection does not contain a MetaCall config.
       const jszip = new JSZip();
       const originalZip = await new JSZip().loadAsync(file);
       for (const path of selectedPaths) {
@@ -346,9 +348,11 @@ export default function DeployWizardPage() {
           jszip.file(path, await entry.async('arraybuffer'));
         }
       }
-      mcConfigs.forEach((cfg, i) => {
-        jszip.file(`metacall-${i}.json`, buildJson(cfg.languageId, cfg.files));
-      });
+      if (!Array.from(selectedPaths).some(pathIsMetaCallJson)) {
+        mcConfigs.forEach((cfg, i) => {
+          jszip.file(`metacall-${i}.json`, buildJson(cfg.languageId, cfg.files));
+        });
+      }
       const zipBlob = await jszip.generateAsync({ type: 'blob' });
       const deployFile = new File([zipBlob], file.name, { type: 'application/zip' });
 
