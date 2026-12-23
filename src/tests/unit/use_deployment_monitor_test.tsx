@@ -10,8 +10,11 @@ vi.mock('@/lib/api-client', () => ({
 
 const inspect = vi.mocked(api.inspectByName);
 
-function monitorDeployment() {
-  const target = { suffix: 'sample-app', startedAt: new Date().toISOString() };
+function monitorDeployment(elapsedMs = 0) {
+  const target = {
+    suffix: 'sample-app',
+    startedAt: new Date(Date.now() - elapsedMs).toISOString(),
+  };
   const onReady = vi.fn();
   const onFailed = vi.fn();
   const hook = renderHook(() => useDeploymentMonitor({ target, onReady, onFailed }));
@@ -79,11 +82,43 @@ describe('useDeploymentMonitor', () => {
   it('reports readiness while still monitoring the deployment', async () => {
     const ready = deployment('ready');
     inspect.mockResolvedValueOnce(ready);
-    const { onReady, result } = monitorDeployment();
+    const { onReady, onFailed, result } = monitorDeployment();
 
     await advance(900);
 
     expect(onReady).toHaveBeenCalledExactlyOnceWith(ready);
     expect(result.current.status).toBe('ready');
+
+    await advance(10 * 60_000);
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it('times out a pending inspection at the deployment deadline and ignores its late result', async () => {
+    const inspection = pendingInspection();
+    const { onReady, onFailed } = monitorDeployment(5 * 60_000);
+
+    await advance(5 * 60_000 - 1);
+    expect(inspect).toHaveBeenCalledTimes(1);
+    expect(onFailed).not.toHaveBeenCalled();
+    const signal = inspect.mock.calls[0][1];
+
+    await advance(1);
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('10 minutes'));
+    expect(signal?.aborted).toBe(true);
+
+    await act(async () => inspection.resolve(deployment('ready')));
+    await advance(1_500);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an expired deployment without starting a new inspection', async () => {
+    const { onFailed } = monitorDeployment(10 * 60_000);
+
+    await advance(0);
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('10 minutes'));
+    expect(inspect).not.toHaveBeenCalled();
   });
 });
