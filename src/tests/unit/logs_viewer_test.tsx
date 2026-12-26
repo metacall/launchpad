@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LogsViewer } from '@/features/logs/components/LogsViewer';
 import type { LogEntry } from '@/shared/types';
@@ -56,5 +56,38 @@ describe('LogsViewer error handling', () => {
     await user.click(screen.getByRole('button', { name: 'Dismiss error' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByText('[app] started')).toBeInTheDocument();
+  });
+});
+
+describe('LogsViewer scroll-to-bottom button', () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterAll(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+  });
+
+  it('stays outside the scrolling log container with readable contrast and scrolls to latest', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<LogsViewer logs={SAMPLE_LOGS} />);
+
+    const scroller = container.querySelector('div.overflow-y-auto') as HTMLDivElement;
+    Object.defineProperty(scroller, 'scrollHeight', { value: 1200, configurable: true });
+    Object.defineProperty(scroller, 'clientHeight', { value: 400, configurable: true });
+    Object.defineProperty(scroller, 'scrollTop', { value: 200, configurable: true });
+
+    fireEvent.scroll(scroller);
+
+    const latestBtn = screen.getByRole('button', { name: /latest/i });
+    expect(scroller.contains(latestBtn)).toBe(false);
+    expect(latestBtn).toHaveClass('bg-slate-800', 'text-slate-100');
+    expect(latestBtn).not.toHaveClass('bg-slate-100', 'text-slate-300');
+
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    await user.click(latestBtn);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
   });
 });
