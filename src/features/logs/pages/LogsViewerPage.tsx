@@ -9,6 +9,11 @@ import { LogsViewer } from '@/features/logs/components/LogsViewer';
 
 export default function LogsViewerPage() {
   const { suffix } = useParams();
+  // A route change must discard both the previous prefix and its polling state.
+  return <DeploymentLogs key={suffix} suffix={suffix} />;
+}
+
+function DeploymentLogs({ suffix }: { suffix: string | undefined }) {
   const navigate = useNavigate();
 
   const [deployment, setDeployment] = useState<Deployment | null>(null);
