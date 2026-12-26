@@ -413,9 +413,10 @@ export default function DashboardPage() {
                 Deployments
               </h2>
               <button
-                className="flex items-center justify-center p-2.5 bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 transition-all animate-in fade-in"
+                className="flex items-center justify-center p-2.5 max-sm:min-h-11 max-sm:min-w-11 bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 transition-all animate-in fade-in"
                 onClick={refetch}
                 title="Refresh deployments"
+                aria-label="Refresh deployments"
               >
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>

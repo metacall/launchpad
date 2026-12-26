@@ -41,14 +41,14 @@ export default function LoginPage() {
         </div>
 
         <div className="flex justify-center mb-12 space-x-8 text-sm font-medium tracking-wide">
-          <button className="relative pb-2 text-blue-500 font-bold transition-colors cursor-default">
+          <button className="relative inline-flex items-end pb-2 max-sm:min-h-11 max-sm:min-w-11 justify-center text-blue-500 font-bold transition-colors cursor-default">
             Login
             <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-500" />
           </button>
           <Link
             to="/signup"
             state={location.state}
-            className="relative pb-2 text-gray-400 hover:text-gray-600 transition-colors"
+            className="relative inline-flex items-end pb-2 max-sm:min-h-11 max-sm:min-w-11 justify-center text-gray-400 hover:text-gray-600 transition-colors"
           >
             Signup
           </Link>
@@ -100,7 +100,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword(v => !v)}
                 tabIndex={-1}
-                className="absolute right-0 top-2.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
+                className="absolute right-0 top-2.5 max-sm:-m-3.5 max-sm:p-3.5 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -112,7 +112,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setError('')}
-                  className="hover:text-red-800 transition-colors flex-shrink-0"
+                  className="max-sm:-m-3.5 max-sm:p-3.5 hover:text-red-800 transition-colors flex-shrink-0"
                   aria-label="Clear error"
                 >
                   <X size={14} />
@@ -132,7 +132,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-white text-gray-500 px-8 py-2 border border-gray-300 hover:bg-gray-500 hover:border-gray-500 hover:text-white transition-all duration-300 text-sm font-medium uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-white text-gray-500 px-8 py-2 max-sm:min-h-11 border border-gray-300 hover:bg-gray-500 hover:border-gray-500 hover:text-white transition-all duration-300 text-sm font-medium uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Logging in…' : 'Login'}
               </button>
@@ -145,7 +145,7 @@ export default function LoginPage() {
             href="https://metacall.io/docs"
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-blue-500 hover:text-blue-600 transition-colors"
+            className="inline-flex items-center max-sm:min-h-11 max-sm:min-w-11 text-sm text-blue-500 hover:text-blue-600 transition-colors"
           >
             Help
           </a>

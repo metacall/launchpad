@@ -318,7 +318,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleRefreshToken}
                       disabled={refreshingToken}
-                      className="text-[10px] uppercase font-bold tracking-wider text-blue-600 hover:text-blue-800 disabled:opacity-50 flex items-center gap-1 cursor-pointer transition-colors"
+                      className="text-[10px] uppercase font-bold tracking-wider text-blue-600 hover:text-blue-800 disabled:opacity-50 flex items-center gap-1 max-sm:min-h-11 cursor-pointer transition-colors"
                       title="Refresh CLI token via Protocol"
                     >
                       <RefreshCw size={10} className={refreshingToken ? 'animate-spin' : ''} />
@@ -358,7 +358,7 @@ export default function SettingsPage() {
                   href="https://metacall.io/terms"
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full flex justify-between items-center px-4 py-3 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold group"
+                  className="w-full flex justify-between items-center px-4 py-3 max-sm:min-h-11 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold group"
                 >
                   Terms and Conditions
                   <ExternalLink size={14} className="text-gray-400" />
@@ -367,7 +367,7 @@ export default function SettingsPage() {
                   href="https://metacall.io/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full flex justify-between items-center px-4 py-3 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold group"
+                  className="w-full flex justify-between items-center px-4 py-3 max-sm:min-h-11 border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all text-xs uppercase tracking-wider font-bold group"
                 >
                   Privacy Policy
                   <ExternalLink size={14} className="text-gray-400" />
@@ -376,7 +376,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
-                  className="w-full flex items-center justify-center gap-2 border border-red-200 bg-white text-red-600 hover:bg-red-50 text-xs uppercase tracking-wider font-bold px-4 py-3 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 max-sm:min-h-11 border border-red-200 bg-white text-red-600 hover:bg-red-50 text-xs uppercase tracking-wider font-bold px-4 py-3 transition-colors"
                 >
                   <Trash2 size={16} strokeWidth={2.5} />
                   Delete Account
@@ -414,7 +414,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={handleVatSave}
-                    className="text-slate-600 border border-slate-300 px-3 py-2 text-xs uppercase tracking-widest font-bold hover:bg-gray-700 hover:text-white transition-colors hover:border-slate-800 hover:cursor-pointer"
+                    className="max-sm:min-h-11 text-slate-600 border border-slate-300 px-3 py-2 text-xs uppercase tracking-widest font-bold hover:bg-gray-700 hover:text-white transition-colors hover:border-slate-800 hover:cursor-pointer"
                   >
                     Save Changes
                   </button>
@@ -477,7 +477,7 @@ export default function SettingsPage() {
                 <div className="flex justify-start mt-auto pt-4">
                   <button
                     type="submit"
-                    className="text-slate-800 border border-slate-300 px-3 py-2 text-xs uppercase tracking-widest font-bold hover:bg-gray-600 hover:text-white transition-colors hover:border-slate-800 hover:cursor-pointer"
+                    className="max-sm:min-h-11 text-slate-800 border border-slate-300 px-3 py-2 text-xs uppercase tracking-widest font-bold hover:bg-gray-600 hover:text-white transition-colors hover:border-slate-800 hover:cursor-pointer"
                   >
                     Update Password
                   </button>
@@ -495,7 +495,7 @@ export default function SettingsPage() {
               Billing History
             </div>
           </div>
-          <div className="p-8 flex flex-col gap-6">
+          <div className="p-4 sm:p-8 flex flex-col gap-6">
             <div className="flex justify-between items-center pb-2">
               <div>
                 <h4 className="text-md font-bold text-slate-800 tracking-tight flex items-center gap-2">
@@ -507,7 +507,9 @@ export default function SettingsPage() {
               </div>
               <button
                 onClick={fetchSettingsData}
-                className="p-1.5 border border-slate-300 text-gray-500 hover:text-slate-800 hover:border-slate-800 transition-all rounded-sm bg-white cursor-pointer"
+                className="flex shrink-0 items-center justify-center p-1.5 max-sm:min-h-11 max-sm:min-w-11 border border-slate-300 text-gray-500 hover:text-slate-800 hover:border-slate-800 transition-all rounded-sm bg-white cursor-pointer"
+                title="Refresh"
+                aria-label="Refresh"
               >
                 <RefreshCw size={14} strokeWidth={2.5} />
               </button>
@@ -579,7 +581,7 @@ export default function SettingsPage() {
               <div className="flex items-stretch border border-slate-200 rounded-sm overflow-hidden shadow-sm bg-white">
                 <button
                   disabled
-                  className="bg-white text-gray-400 px-3 py-1.5 border-r border-slate-200 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50 transition-all cursor-not-allowed hover:bg-slate-50"
+                  className="bg-white text-gray-400 px-3 py-1.5 max-sm:min-h-11 border-r border-slate-200 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50 transition-all cursor-not-allowed hover:bg-slate-50"
                 >
                   Prev
                 </button>
@@ -588,7 +590,7 @@ export default function SettingsPage() {
                 </div>
                 <button
                   disabled
-                  className="bg-white text-gray-400 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50 transition-all cursor-not-allowed hover:bg-slate-50"
+                  className="bg-white text-gray-400 px-3 py-1.5 max-sm:min-h-11 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50 transition-all cursor-not-allowed hover:bg-slate-50"
                 >
                   Next
                 </button>
@@ -606,12 +608,12 @@ export default function SettingsPage() {
             </div>
             <button
               onClick={() => navigate('/plans')}
-              className="px-4 py-2 bg-gray-800 text-white text-[10px] uppercase font-bold tracking-widest hover:bg-slate-700 transition-colors flex items-center gap-2 w-max rounded-sm cursor-pointer"
+              className="px-4 py-2 max-sm:min-h-11 bg-gray-800 text-white text-[10px] uppercase font-bold tracking-widest hover:bg-slate-700 transition-colors flex items-center gap-2 w-max rounded-sm cursor-pointer"
             >
               Upgrade Plan
             </button>
           </div>
-          <div className="p-8 flex flex-col gap-6">
+          <div className="p-4 sm:p-8 flex flex-col gap-6">
             <div className="flex justify-between items-center pb-2">
               <div>
                 <h4 className="text-md font-bold text-slate-800 tracking-tight flex items-center gap-2">
@@ -623,7 +625,9 @@ export default function SettingsPage() {
               </div>
               <button
                 onClick={fetchSettingsData}
-                className="p-1.5 border border-slate-300 text-gray-500 hover:text-slate-800 hover:border-slate-800 transition-all rounded-sm bg-white cursor-pointer"
+                className="flex shrink-0 items-center justify-center p-1.5 max-sm:min-h-11 max-sm:min-w-11 border border-slate-300 text-gray-500 hover:text-slate-800 hover:border-slate-800 transition-all rounded-sm bg-white cursor-pointer"
+                title="Refresh"
+                aria-label="Refresh"
               >
                 <RefreshCw size={14} strokeWidth={2.5} />
               </button>
@@ -683,8 +687,9 @@ export default function SettingsPage() {
                           <td className="py-3 px-4 text-center">
                             <button
                               onClick={() => handleCancelSubscription(item.planName)}
-                              className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-all inline-flex items-center justify-center cursor-pointer"
+                              className="p-1.5 max-sm:min-h-11 max-sm:min-w-11 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-all inline-flex items-center justify-center cursor-pointer"
                               title="Cancel Subscription"
+                              aria-label={`Cancel subscription ${item.planName}`}
                             >
                               <Trash2 size={14} />
                             </button>

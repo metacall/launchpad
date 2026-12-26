@@ -60,7 +60,7 @@ export function FunctionRow({
       {/* Row header */}
       <button
         onClick={onToggle}
-        className={`w-full flex items-center gap-3 px-5 py-3 text-left transition-colors group ${
+        className={`w-full flex items-center gap-3 px-5 py-3 max-sm:min-h-11 text-left transition-colors group ${
           isOpen ? 'bg-amber-50' : 'hover:bg-gray-50'
         }`}
       >
