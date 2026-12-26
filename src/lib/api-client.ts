@@ -310,12 +310,12 @@ export const api = {
   },
 
   /** Find a deployment by its suffix name. */
-  inspectByName: async (suffix: string, _signal?: AbortSignal): Promise<Deployment> => {
-    try {
-      return (await getProtocol().inspectByName(suffix)) as Deployment;
-    } catch (err) {
-      mapError(err);
-    }
+  inspectByName: async (suffix: string, signal?: AbortSignal): Promise<Deployment> => {
+    // A successful inspection with no match is distinct from a network failure.
+    const deployments = await api.inspect(signal);
+    const deployment = deployments.find(item => item.suffix === suffix);
+    if (!deployment) throw new ApiError(`Deployment with suffix '${suffix}' not found`, 404);
+    return deployment;
   },
 
   /** Upload a zip package. Accepts a browser File/Blob. */
