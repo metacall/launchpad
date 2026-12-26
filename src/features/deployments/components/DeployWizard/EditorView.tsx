@@ -1,23 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Trash2, FileJson } from 'lucide-react';
-import { type McConfig, buildJson } from './metacallConfig';
-
-// Language detection
-const EXT_MAP: Record<string, string> = {
-  js: 'node',
-  mjs: 'node',
-  cjs: 'node',
-  ts: 'ts',
-  tsx: 'ts',
-  py: 'py',
-  pyw: 'py',
-  rb: 'rb',
-  rake: 'rb',
-  lua: 'lua',
-  cs: 'cs',
-  r: 'rscript',
-  wasm: 'wasm',
-};
+import { type McConfig, buildJson, detectLanguage } from './metacallConfig';
 
 const LANG_LABEL: Record<string, string> = {
   node: 'Node.js',
@@ -29,11 +12,6 @@ const LANG_LABEL: Record<string, string> = {
   rscript: 'R',
   wasm: 'WASM',
 };
-
-function detectLang(file: string): string | undefined {
-  const ext = file.split('.').pop()?.toLowerCase() ?? '';
-  return EXT_MAP[ext];
-}
 
 // Component
 export function EditorView({
@@ -54,7 +32,7 @@ export function EditorView({
   const autoConfigs = useMemo((): McConfig[] => {
     const groups: Record<string, string[]> = {};
     for (const f of selectedFiles) {
-      const lang = detectLang(f);
+      const lang = detectLanguage(f);
       // Non-script files (README, package.json, assets…) are still uploaded, just not loaded
       if (!lang) continue;
       if (!groups[lang]) groups[lang] = [];
