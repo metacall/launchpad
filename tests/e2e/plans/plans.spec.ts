@@ -96,7 +96,7 @@ test.describe('Plans Page — Plan Cards', () => {
     await mockAPIs(page);
     await page.goto('/plans');
 
-    await expect(page.getByText('€29', { exact: false }).first()).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText('€29.99', { exact: true })).toBeVisible({ timeout: 8_000 });
   });
 
   test('Premium Plan shows correct price', async ({ page }) => {
