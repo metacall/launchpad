@@ -32,7 +32,7 @@ export default function DeployHubPage() {
     }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (file && (file.name.endsWith('.zip') || file.type.includes('zip'))) {
@@ -40,7 +40,7 @@ export default function DeployHubPage() {
     }
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
   };
 
@@ -105,11 +105,17 @@ export default function DeployHubPage() {
           </button>
 
           {/* Deploy Zip */}
-          <label
+          <div
             className="cursor-pointer text-left group relative flex items-center justify-between sm:block bg-white border border-gray-500 border-dashed sm:border-gray-400 sm:border-dashed p-4 sm:p-8 transition-all duration-300 hover:border-blue-500 shadow-sm hover:shadow-md"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
+            <button
+              type="button"
+              aria-label="Deploy ZIP"
+              className="absolute inset-0 z-10 cursor-pointer transition-all duration-300"
+              onClick={() => inputRef.current?.click()}
+            />
             <input
               ref={inputRef}
               type="file"
@@ -162,7 +168,7 @@ export default function DeployHubPage() {
                 <span>Drag &amp; Drop enabled</span>
               </div>
             </div>
-          </label>
+          </div>
         </div>
 
         {/* Help */}

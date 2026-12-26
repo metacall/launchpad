@@ -95,6 +95,28 @@ describe('DeployRepositoryPage Toast Notifications', () => {
     });
   });
 
+  it('shows an error by the repository URL and skips deployment for malformed input', async () => {
+    render(
+      <MemoryRouter>
+        <DeployRepositoryPage />
+      </MemoryRouter>,
+    );
+
+    const urlInput = screen.getByPlaceholderText('https://github.com/user/repo');
+    const user = userEvent.setup();
+    await user.type(urlInput, 'this is not a URL');
+    await user.click(screen.getByRole('button', { name: 'Deploy Repository' }));
+
+    expect(api.add).not.toHaveBeenCalled();
+    expect(api.deploy).not.toHaveBeenCalled();
+    expect(urlInput).toHaveValue('this is not a URL');
+    expect(urlInput).toHaveAccessibleDescription('Enter a valid repository URL.');
+    expect(urlInput).toHaveFocus();
+
+    await user.clear(urlInput);
+    expect(screen.queryByText('Enter a valid repository URL.')).not.toBeInTheDocument();
+  });
+
   it('returns to the form and displays the error when monitoring fails after submit', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(async url =>
       String(url).includes('/branches')
@@ -499,4 +521,30 @@ describe('DeployRepositoryPage', () => {
     expect(branch).toHaveValue('manual-branch');
     expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
   });
+
+  it.each([
+    ['GitHub', 'github.com'],
+    ['GitLab', 'gitlab.com'],
+  ])(
+    'shows a warning when %s finds the repository but cannot load branches',
+    async (provider, host) => {
+      fetchMock.mockImplementation((url: string) => {
+        if (url.includes('/branches?')) return errorResponse(503);
+        return Promise.resolve(Response.json({ default_branch: 'master' }));
+      });
+
+      await typeRepoUrl(`https://${host}/metacall/core`);
+
+      expect(
+        await screen.findByText(
+          `Could not load branches from ${provider} — enter branch manually.`,
+        ),
+      ).toBeInTheDocument();
+      const branchInput = screen.getByPlaceholderText('main');
+      expect(branchInput).toHaveValue('');
+      await userEvent.type(branchInput, 'release');
+      expect(branchInput).toHaveValue('release');
+      expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
+    },
+  );
 });
