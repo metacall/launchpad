@@ -66,6 +66,7 @@ export default function DeployRepositoryPage() {
   );
 
   const [repositoryUrl, setRepositoryUrl] = useState('');
+  const normalizedRepositoryUrl = repositoryUrl.trim();
   const [showRepositoryUrlError, setShowRepositoryUrlError] = useState(false);
   const repositoryUrlInputRef = useRef<HTMLInputElement>(null);
   const [branchName, setBranchName] = useState('');
@@ -158,14 +159,14 @@ export default function DeployRepositoryPage() {
   }, [plan]);
 
   const handleDeploy = async () => {
-    if (submitInProgressRef.current) return;
+    if (submitInProgressRef.current || branchLoading) return;
     // Check if plan is selected
     if (!plan) {
       navigate('/plans', { replace: true });
       return;
     }
 
-    if (!repositoryUrl.trim()) {
+    if (!normalizedRepositoryUrl) {
       setDeployError('Repository URL is required.');
       return;
     }
@@ -179,8 +180,7 @@ export default function DeployRepositoryPage() {
 
     // Derive a display label from the URL immediately (no API needed)
     const urlLabel =
-      repositoryUrl
-        .trim()
+      normalizedRepositoryUrl
         .replace(/\.git$/, '')
         .split('/')
         .filter(Boolean)
@@ -194,7 +194,7 @@ export default function DeployRepositoryPage() {
 
     try {
       const branchToDeploy = branchName.trim() || 'main';
-      const { id } = await api.add(repositoryUrl.trim(), branchToDeploy);
+      const { id } = await api.add(normalizedRepositoryUrl, branchToDeploy);
 
       const envVars = envRows
         .filter(r => r.name.trim())
@@ -266,14 +266,16 @@ export default function DeployRepositoryPage() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const requestId = ++providerRequestRef.current;
     setBranches([]);
+    setBranchName('');
     setBranchFetchError('');
     setDetectedLanguages('');
 
-    const info = parseRepoInfo(repositoryUrl);
+    const info = parseRepoInfo(normalizedRepositoryUrl);
+    // Block submission during the debounce as well as the request.
+    setBranchLoading(Boolean(info));
     if (!info) return;
 
     debounceRef.current = setTimeout(async () => {
-      setBranchLoading(true);
       try {
         let names: string[] = [];
         let defaultBranch = 'main';
@@ -331,7 +333,7 @@ export default function DeployRepositoryPage() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [repositoryUrl]);
+  }, [normalizedRepositoryUrl]);
 
   // Auto-fetch language from metacall.json when branch changes
   useEffect(() => {
@@ -797,14 +799,16 @@ export default function DeployRepositoryPage() {
         <div className="flex gap-3 pt-2">
           <button
             onClick={handleDeploy}
-            disabled={deploying || !repositoryUrl.trim() || !plan}
+            disabled={deploying || branchLoading || !normalizedRepositoryUrl || !plan}
             className="flex items-center justify-center gap-2 px-8 py-2.5  text-black border text-sm font-bold hover:bg-gray-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             title={
               !plan
                 ? 'Select a plan first to deploy'
-                : !repositoryUrl.trim()
+                : !normalizedRepositoryUrl
                   ? 'Enter repository URL to deploy'
-                  : ''
+                  : branchLoading
+                    ? 'Wait for branch detection'
+                    : ''
             }
           >
             {deploying && <Spinner size={14} />}
