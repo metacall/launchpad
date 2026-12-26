@@ -71,6 +71,21 @@ describe('useLogs polling', () => {
     ]);
   });
 
+  it('only shows info lines as success', async () => {
+    mockedApi.logs.mockResolvedValue(
+      [
+        '2026-10-24T12:00:00Z [ERROR] - app | database not ready',
+        '2026-10-24T12:00:01Z [WARN] - app | done with 2 warnings',
+        '2026-10-24T12:00:02Z [HTTP] - app | GET /ready 503',
+        '2026-10-24T12:00:03Z [INFO] - app | server ready',
+      ].join('\n'),
+    );
+    const { result } = renderHook(() => useLogs('my-app', 'my-prefix', 1000));
+    await flushHook();
+
+    expect(result.current.logs.map(log => log.level)).toEqual(['error', 'warn', 'http', 'success']);
+  });
+
   it('handles empty runtime logs without reporting an error', async () => {
     mockedApi.logs.mockResolvedValue('');
     const { result } = renderHook(() => useLogs('my-app', 'my-prefix', 1000));
