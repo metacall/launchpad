@@ -93,6 +93,28 @@ describe('DeployRepositoryPage Toast Notifications', () => {
     });
   });
 
+  it('shows an error by the repository URL and skips deployment for malformed input', async () => {
+    render(
+      <MemoryRouter>
+        <DeployRepositoryPage />
+      </MemoryRouter>,
+    );
+
+    const urlInput = screen.getByPlaceholderText('https://github.com/user/repo');
+    const user = userEvent.setup();
+    await user.type(urlInput, 'this is not a URL');
+    await user.click(screen.getByRole('button', { name: 'Deploy Repository' }));
+
+    expect(api.add).not.toHaveBeenCalled();
+    expect(api.deploy).not.toHaveBeenCalled();
+    expect(urlInput).toHaveValue('this is not a URL');
+    expect(urlInput).toHaveAccessibleDescription('Enter a valid repository URL.');
+    expect(urlInput).toHaveFocus();
+
+    await user.clear(urlInput);
+    expect(screen.queryByText('Enter a valid repository URL.')).not.toBeInTheDocument();
+  });
+
   it('returns to the form and displays the error when monitoring fails after submit', async () => {
     (api.add as Mock).mockResolvedValueOnce({ id: 'repo-1' });
     (api.deploy as Mock).mockResolvedValueOnce({
@@ -418,7 +440,7 @@ describe('DeployRepositoryPage', () => {
     await typeRepoUrl('https://github.com/metacall/core');
 
     const branchInput = screen.getByPlaceholderText('main');
-    await waitFor(() => expect(branchInput).toHaveValue('main'));
+    expect(await screen.findByText(/enter branch manually/i)).toBeInTheDocument();
     expect(branchInput).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
     expect(screen.queryByText(/this repository has no branches/i)).not.toBeInTheDocument();
@@ -483,4 +505,30 @@ describe('DeployRepositoryPage', () => {
 
     expect(await screen.findByText(/Repository not found\./)).toBeInTheDocument();
   });
+
+  it.each([
+    ['GitHub', 'github.com'],
+    ['GitLab', 'gitlab.com'],
+  ])(
+    'shows a warning when %s finds the repository but cannot load branches',
+    async (provider, host) => {
+      fetchMock.mockImplementation((url: string) => {
+        if (url.includes('/branches?')) return errorResponse(503);
+        return Promise.resolve(Response.json({ default_branch: 'master' }));
+      });
+
+      await typeRepoUrl(`https://${host}/metacall/core`);
+
+      expect(
+        await screen.findByText(
+          `Could not load branches from ${provider} — enter branch manually.`,
+        ),
+      ).toBeInTheDocument();
+      const branchInput = screen.getByPlaceholderText('main');
+      expect(branchInput).toHaveValue('');
+      await userEvent.type(branchInput, 'release');
+      expect(branchInput).toHaveValue('release');
+      expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
+    },
+  );
 });
