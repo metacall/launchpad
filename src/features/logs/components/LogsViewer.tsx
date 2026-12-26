@@ -243,75 +243,78 @@ export function LogsViewer({ logs, className, error }: LogsViewerProps) {
       )}
 
       {/* Log output */}
-      <div
-        ref={containerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-transparent relative"
-      >
-        {visible.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-600 font-mono text-[12px]">
-            <span>No logs match the selected filter.</span>
-            <button
-              onClick={() => setLevelFilter('all')}
-              className="text-[10px] text-slate-500 hover:text-slate-300 underline underline-offset-2 transition-colors"
-            >
-              Show all logs
-            </button>
-          </div>
-        ) : (
-          <div className="font-mono text-[16px] leading-6">
-            {visible.map((entry, i) => {
-              const badge = LEVEL_BADGE[entry.level];
-              return (
-                <div
-                  key={i}
-                  className={clsx(
-                    'group flex items-start gap-0 transition-colors hover:bg-slate-700/60',
-                    'bg-transparent',
-                  )}
-                  style={{
-                    contentVisibility: 'auto',
-                    containIntrinsicSize: 'auto 24px',
-                  }}
-                >
-                  {/* Line number */}
-                  <span className="shrink-0 w-12 text-right pr-3 text-slate-500 select-none text-[11px] leading-6 group-hover:text-slate-500 transition-colors border-r border-slate-800">
-                    {i + 1}
-                  </span>
-                  {/* Timestamp */}
-                  <span className="shrink-0 w-20 px-2 text-slate-500 select-none truncate leading-6 text-[11px]">
-                    {entry.timestamp || '—'}
-                  </span>
-                  {/* Level badge */}
-                  <span
+      <div className="relative flex-1 min-h-0">
+        <div
+          ref={containerRef}
+          onScroll={handleScroll}
+          className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-transparent"
+        >
+          {visible.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-600 font-mono text-[12px]">
+              <span>No logs match the selected filter.</span>
+              <button
+                onClick={() => setLevelFilter('all')}
+                className="text-[10px] text-slate-500 hover:text-slate-300 underline underline-offset-2 transition-colors"
+              >
+                Show all logs
+              </button>
+            </div>
+          ) : (
+            <div className="font-mono text-[16px] leading-6">
+              {visible.map((entry, i) => {
+                const badge = LEVEL_BADGE[entry.level];
+                return (
+                  <div
+                    key={i}
                     className={clsx(
-                      'shrink-0 w-12 mr-2 px-1 border text-center text-[10px] font-bold uppercase tracking-wider leading-[1.4] rounded mt-[3px]',
-                      badge.cls,
+                      'group flex items-start gap-0 transition-colors hover:bg-slate-700/60',
+                      'bg-transparent',
                     )}
+                    style={{
+                      contentVisibility: 'auto',
+                      containIntrinsicSize: 'auto 24px',
+                    }}
                   >
-                    {badge.label}
-                  </span>
-                  {/* Message */}
-                  <span
-                    className={clsx('flex-1 leading-6 pr-3', badge.textCls, {
-                      'break-all whitespace-pre-wrap': wrap,
-                      truncate: !wrap,
-                    })}
-                  >
-                    {entry.message}
-                  </span>
-                </div>
-              );
-            })}
-            <div ref={bottomRef} />
-          </div>
-        )}
+                    {/* Line number */}
+                    <span className="shrink-0 w-12 text-right pr-3 text-slate-500 select-none text-[11px] leading-6 group-hover:text-slate-500 transition-colors border-r border-slate-800">
+                      {i + 1}
+                    </span>
+                    {/* Timestamp */}
+                    <span className="shrink-0 w-20 px-2 text-slate-500 select-none truncate leading-6 text-[11px]">
+                      {entry.timestamp || '—'}
+                    </span>
+                    {/* Level badge */}
+                    <span
+                      className={clsx(
+                        'shrink-0 w-12 mr-2 px-1 border text-center text-[10px] font-bold uppercase tracking-wider leading-[1.4] rounded mt-[3px]',
+                        badge.cls,
+                      )}
+                    >
+                      {badge.label}
+                    </span>
+                    {/* Message */}
+                    <span
+                      className={clsx('flex-1 leading-6 pr-3', badge.textCls, {
+                        'break-all whitespace-pre-wrap': wrap,
+                        truncate: !wrap,
+                      })}
+                    >
+                      {entry.message}
+                    </span>
+                  </div>
+                );
+              })}
+              <div ref={bottomRef} />
+            </div>
+          )}
+        </div>
 
-        {/* Scroll-to-bottom FAB */}
+        {/* Scroll-to-bottom FAB (sibling of scroll container so it stays pinned) */}
         {showScrollBtn && (
           <button
+            type="button"
             onClick={scrollToBottom}
-            className="absolute bottom-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 border border-slate-600 text-slate-300 text-[11px] font-bold uppercase tracking-wider hover:bg-slate-700 hover:text-white rounded shadow-lg transition-all"
+            className="absolute bottom-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-600 text-slate-100 text-[11px] font-bold uppercase tracking-wider hover:bg-slate-700 hover:text-white rounded shadow-lg transition-all"
           >
             <ArrowDown size={12} />
             Latest
