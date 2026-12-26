@@ -402,6 +402,50 @@ describe('DeployRepositoryPage', () => {
     });
   };
 
+  it.each(['github.com', 'gitlab.com'])(
+    'blocks deployment when %s confirms the repository has no branches',
+    async provider => {
+      fetchMock.mockImplementation((url: string) => {
+        if (url.includes('/branches?')) return Promise.resolve(Response.json([]));
+        return Promise.resolve(Response.json({ default_branch: 'main' }));
+      });
+      vi.mocked(api.add).mockClear();
+
+      await typeRepoUrl(`https://${provider}/metacall/empty`);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'This repository has no branches yet.',
+      );
+      expect(screen.queryByPlaceholderText('main')).not.toBeInTheDocument();
+      const deployButton = screen.getByRole('button', { name: 'Deploy Repository' });
+      expect(deployButton).toBeDisabled();
+      await userEvent.click(deployButton);
+      expect(api.add).not.toHaveBeenCalled();
+
+      const urlInput = screen.getByPlaceholderText('https://github.com/user/repo');
+      await userEvent.clear(urlInput);
+      await userEvent.type(urlInput, 'https://bitbucket.org/metacall/another-repo');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText('main')).toBeEnabled();
+      expect(deployButton).toBeEnabled();
+    },
+  );
+
+  it('allows manual branch entry when the branch lookup fails', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes('/branches?')) return errorResponse(503);
+      return Promise.resolve(Response.json({ default_branch: 'main' }));
+    });
+
+    await typeRepoUrl('https://github.com/metacall/core');
+
+    const branchInput = screen.getByPlaceholderText('main');
+    expect(await screen.findByText(/enter branch manually/i)).toBeInTheDocument();
+    expect(branchInput).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
+    expect(screen.queryByText(/this repository has no branches/i)).not.toBeInTheDocument();
+  });
+
   it('LP-0009: shows a rate limit message when GitHub returns 403 with no requests remaining', async () => {
     fetchMock.mockImplementation(() =>
       errorResponse(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1700000000' }),

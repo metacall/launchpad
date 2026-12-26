@@ -68,6 +68,8 @@ export default function DeployRepositoryPage() {
   const [repositoryUrl, setRepositoryUrl] = useState('');
   const [showRepositoryUrlError, setShowRepositoryUrlError] = useState(false);
   const repositoryUrlInputRef = useRef<HTMLInputElement>(null);
+  const [emptyRepositoryUrl, setEmptyRepositoryUrl] = useState<string | null>(null);
+  const repositoryHasNoBranches = emptyRepositoryUrl === repositoryUrl;
   const [branchName, setBranchName] = useState('');
   const [branches, setBranches] = useState<string[]>([]);
   const [branchLoading, setBranchLoading] = useState(false);
@@ -158,7 +160,7 @@ export default function DeployRepositoryPage() {
   }, [plan]);
 
   const handleDeploy = async () => {
-    if (submitInProgressRef.current) return;
+    if (submitInProgressRef.current || repositoryHasNoBranches) return;
     // Check if plan is selected
     if (!plan) {
       navigate('/plans', { replace: true });
@@ -266,6 +268,7 @@ export default function DeployRepositoryPage() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const requestId = ++providerRequestRef.current;
     setBranches([]);
+    setEmptyRepositoryUrl(null);
     setBranchFetchError('');
     setDetectedLanguages('');
 
@@ -275,7 +278,7 @@ export default function DeployRepositoryPage() {
     debounceRef.current = setTimeout(async () => {
       setBranchLoading(true);
       try {
-        let names: string[] = [];
+        let branchResponse: Response;
         let defaultBranch = 'main';
 
         if (info.provider === 'github') {
@@ -291,8 +294,7 @@ export default function DeployRepositoryPage() {
           if (!branchRes.ok) throw new Error('Could not load branches from GitHub');
           const repoData = (await repoRes.json()) as { default_branch?: string };
           defaultBranch = repoData.default_branch ?? 'main';
-          const branchData = (await branchRes.json()) as { name: string }[];
-          names = Array.isArray(branchData) ? branchData.map(b => b.name) : [];
+          branchResponse = branchRes;
         } else {
           const encoded = encodeURIComponent(`${info.owner}/${info.repo}`);
           const [projRes, branchRes] = await Promise.all([
@@ -307,17 +309,24 @@ export default function DeployRepositoryPage() {
           if (!branchRes.ok) throw new Error('Could not load branches from GitLab');
           const projData = (await projRes.json()) as { default_branch?: string };
           defaultBranch = projData.default_branch ?? 'main';
-          const branchData = (await branchRes.json()) as { name: string }[];
-          names = Array.isArray(branchData) ? branchData.map(b => b.name) : [];
+          branchResponse = branchRes;
         }
 
+        const branchData = (await branchResponse.json()) as { name: string }[];
+        if (requestId !== providerRequestRef.current) return;
+        if (branchResponse.ok && Array.isArray(branchData) && branchData.length === 0) {
+          setEmptyRepositoryUrl(repositoryUrl);
+          setBranchName('');
+          return;
+        }
+
+        const names = Array.isArray(branchData) ? branchData.map(b => b.name) : [];
         // Default branch first, rest alphabetical
         names.sort((a, b) => {
           if (a === defaultBranch) return -1;
           if (b === defaultBranch) return 1;
           return a.localeCompare(b);
         });
-        if (requestId !== providerRequestRef.current) return;
         setBranches(names);
         setBranchName(prev => (prev.trim() && names.includes(prev.trim()) ? prev : defaultBranch));
       } catch (err: unknown) {
@@ -573,7 +582,12 @@ export default function DeployRepositoryPage() {
                   )}
                 </div>
 
-                {branches.length > 0 ? (
+                {repositoryHasNoBranches ? (
+                  <p role="alert" className="text-xs text-red-600">
+                    This repository has no branches yet. Push your first commit, then re-enter the
+                    repository URL.
+                  </p>
+                ) : branches.length > 0 ? (
                   <div className="relative flex items-center border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/10 transition-all">
                     <GitBranch
                       size={16}
@@ -797,7 +811,7 @@ export default function DeployRepositoryPage() {
         <div className="flex gap-3 pt-2">
           <button
             onClick={handleDeploy}
-            disabled={deploying || !repositoryUrl.trim() || !plan}
+            disabled={deploying || repositoryHasNoBranches || !repositoryUrl.trim() || !plan}
             className="flex items-center justify-center gap-2 px-8 py-2.5  text-black border text-sm font-bold hover:bg-gray-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             title={
               !plan
