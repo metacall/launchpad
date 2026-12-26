@@ -80,7 +80,7 @@ export default function PlanPage() {
                 <div className="flex items-end gap-1 mb-1">
                   <span className="text-5xl font-bold text-slate-800 tracking-tight">
                     €{plan.price.split('.')[0]}
-                    <span className="text-2xl align-top">{plan.price.split('.')[1] || ''}</span>
+                    <span className="text-2xl align-top">{plan.price.match(/\.\d+$/)?.[0]}</span>
                   </span>
                   <span className="text-sm font-bold text-slate-500 mb-1">/MO</span>
                 </div>
