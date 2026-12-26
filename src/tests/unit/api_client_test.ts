@@ -101,10 +101,19 @@ describe('api-client', () => {
 
   it('inspectByName throws when deployment is missing', async () => {
     const api = await loadApi();
-    // Protocol's inspectByName calls GET /api/inspect and searches the list
     mockFetch.mockResolvedValueOnce(makeResponse(200, [{ suffix: 'existing' }]));
 
-    await expect(api.inspectByName('missing')).rejects.toThrow(/missing/i);
+    await expect(api.inspectByName('missing')).rejects.toMatchObject({
+      status: 404,
+      message: expect.stringContaining('missing'),
+    });
+  });
+
+  it('preserves an upstream inspection failure instead of reporting a missing deployment', async () => {
+    const api = await loadApi();
+    mockFetch.mockResolvedValueOnce(makeResponse(503, { error: 'Unavailable' }));
+
+    await expect(api.inspectByName('existing')).rejects.toThrow(/HTTP 503/);
   });
 
   it('login rejects with a parsed JSON error message', async () => {
