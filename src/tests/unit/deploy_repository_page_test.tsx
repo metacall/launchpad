@@ -461,4 +461,30 @@ describe('DeployRepositoryPage', () => {
 
     expect(await screen.findByText(/Repository not found\./)).toBeInTheDocument();
   });
+
+  it.each([
+    ['GitHub', 'github.com'],
+    ['GitLab', 'gitlab.com'],
+  ])(
+    'shows a warning when %s finds the repository but cannot load branches',
+    async (provider, host) => {
+      fetchMock.mockImplementation((url: string) => {
+        if (url.includes('/branches?')) return errorResponse(503);
+        return Promise.resolve(Response.json({ default_branch: 'master' }));
+      });
+
+      await typeRepoUrl(`https://${host}/metacall/core`);
+
+      expect(
+        await screen.findByText(
+          `Could not load branches from ${provider} — enter branch manually.`,
+        ),
+      ).toBeInTheDocument();
+      const branchInput = screen.getByPlaceholderText('main');
+      expect(branchInput).toHaveValue('');
+      await userEvent.type(branchInput, 'release');
+      expect(branchInput).toHaveValue('release');
+      expect(screen.getByRole('button', { name: 'Deploy Repository' })).toBeEnabled();
+    },
+  );
 });

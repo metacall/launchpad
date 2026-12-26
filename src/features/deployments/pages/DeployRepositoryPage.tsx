@@ -288,6 +288,7 @@ export default function DeployRepositoryPage() {
           if (rateLimited) throw new Error(rateLimited);
           if (!repoRes.ok)
             throw new Error(repoRes.status === 404 ? 'Repository not found.' : 'GitHub API error.');
+          if (!branchRes.ok) throw new Error('Could not load branches from GitHub');
           const repoData = (await repoRes.json()) as { default_branch?: string };
           defaultBranch = repoData.default_branch ?? 'main';
           const branchData = (await branchRes.json()) as { name: string }[];
@@ -303,6 +304,7 @@ export default function DeployRepositoryPage() {
           if (rateLimited) throw new Error(rateLimited);
           if (!projRes.ok)
             throw new Error(projRes.status === 404 ? 'Repository not found.' : 'GitLab API error.');
+          if (!branchRes.ok) throw new Error('Could not load branches from GitLab');
           const projData = (await projRes.json()) as { default_branch?: string };
           defaultBranch = projData.default_branch ?? 'main';
           const branchData = (await branchRes.json()) as { name: string }[];
