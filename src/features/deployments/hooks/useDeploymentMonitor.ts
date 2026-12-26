@@ -32,11 +32,18 @@ export function useDeploymentMonitor({ target, onReady, onFailed }: UseDeploymen
     }
 
     let stopped = false;
-    let timeoutId: number | null = null;
+    let pollTimerId: number;
     let activeController: AbortController | null = null;
     const parsedStartedAt = Date.parse(target.startedAt);
     const startedAt = Number.isFinite(parsedStartedAt) ? parsedStartedAt : Date.now();
     const maxMonitorDurationMs = 10 * 60 * 1000;
+
+    const stopMonitoring = () => {
+      stopped = true;
+      window.clearTimeout(pollTimerId);
+      window.clearTimeout(deadlineTimerId);
+      activeController?.abort();
+    };
 
     const poll = async () => {
       if (stopped) return;
@@ -50,13 +57,13 @@ export function useDeploymentMonitor({ target, onReady, onFailed }: UseDeploymen
         setStatus(nextStatus);
 
         if (nextStatus === 'ready') {
-          stopped = true;
+          stopMonitoring();
           onReady(deployment);
           return;
         }
 
         if (nextStatus === 'error' || nextStatus === 'failed' || nextStatus === 'fail') {
-          stopped = true;
+          stopMonitoring();
           onFailed(`Deployment "${target.suffix}" failed while building.`);
           return;
         }
@@ -65,24 +72,19 @@ export function useDeploymentMonitor({ target, onReady, onFailed }: UseDeploymen
       }
 
       if (stopped) return;
-      if (Date.now() - startedAt >= maxMonitorDurationMs) {
-        stopped = true;
-        onFailed(
-          `Deployment "${target.suffix}" did not finish within 10 minutes. Check its status and retry.`,
-        );
-        return;
-      }
-
-      timeoutId = window.setTimeout(poll, 1500);
+      pollTimerId = window.setTimeout(poll, 1500);
     };
 
-    timeoutId = window.setTimeout(poll, 900);
+    const remainingMs = Math.max(0, startedAt + maxMonitorDurationMs - Date.now());
+    const deadlineTimerId = window.setTimeout(() => {
+      stopMonitoring();
+      onFailed(
+        `Deployment "${target.suffix}" did not finish within 10 minutes. Check its status and retry.`,
+      );
+    }, remainingMs);
+    pollTimerId = window.setTimeout(poll, 900);
 
-    return () => {
-      stopped = true;
-      if (timeoutId !== null) window.clearTimeout(timeoutId);
-      activeController?.abort();
-    };
+    return stopMonitoring;
   }, [onFailed, onReady, target]);
 
   return {

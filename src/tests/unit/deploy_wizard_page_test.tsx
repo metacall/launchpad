@@ -41,6 +41,8 @@ vi.mock('sonner', () => ({
   },
 }));
 
+const suppliedConfig = '{"language_id":"node","path":".","scripts":["index.js"]}';
+
 /**
  * The wizard parses the uploaded file with JSZip on mount. Handing it an empty
  * `File` makes that parse reject, and the component's catch block then logs via
@@ -50,9 +52,10 @@ vi.mock('sonner', () => ({
  *   EnvironmentTeardownError: Closing rpc while "onUserConsoleLog" was pending
  * Build a real (tiny) zip so the parse resolves and nothing logs late.
  */
-async function makeZipFile(): Promise<File> {
+async function makeZipFile(configPath?: string): Promise<File> {
   const zip = new JSZip();
   zip.file('index.js', 'module.exports = () => {};');
+  if (configPath) zip.file(configPath, suppliedConfig);
   const blob = await zip.generateAsync({ type: 'blob' });
   return new File([blob], 'test.zip', { type: 'application/zip' });
 }
@@ -109,6 +112,35 @@ describe('DeployWizardPage Toast Notifications', () => {
       expect(api.deploy).toHaveBeenCalledWith('test', [], expect.any(String), 'Package');
       expect(screen.getByText('Deploying')).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    { configPath: 'metacall.json', selected: true },
+    { configPath: 'metacall-0.json', selected: true },
+    { configPath: 'metacall.json', selected: false },
+  ])('packages $configPath when selected is $selected', async ({ configPath, selected }) => {
+    const file = await makeZipFile(configPath);
+    render(
+      <MemoryRouter initialEntries={[{ state: { file, plan: 'Free' } }]}>
+        <DeployWizardPage />
+      </MemoryRouter>,
+    );
+
+    const config = await screen.findByText(configPath, { exact: true });
+    if (!selected) fireEvent.click(config);
+    fireEvent.click(screen.getByRole('button', { name: 'Deploy' }));
+
+    await waitFor(() => expect(api.deploy).toHaveBeenCalledTimes(1));
+    const [[, uploadedFile]] = vi.mocked(api.upload).mock.calls;
+    const uploadedZip = await JSZip.loadAsync(uploadedFile);
+    const uploadedConfigPath = selected ? configPath : 'metacall-0.json';
+    expect(Object.keys(uploadedZip.files).sort()).toEqual(['index.js', uploadedConfigPath]);
+    const uploadedConfig = await uploadedZip.file(uploadedConfigPath)?.async('string');
+    if (selected) {
+      expect(uploadedConfig).toBe(suppliedConfig);
+    } else {
+      expect(uploadedConfig).toContain('"index.js"');
+    }
   });
 
   it('calls toast.error on failed deploy', async () => {
