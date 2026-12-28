@@ -58,8 +58,8 @@ function parseLogs(raw: string): LogEntry[] {
         HTTP: 'http',
       };
       let level: LogEntry['level'] = levelMap[rawLevel.toUpperCase()] ?? 'info';
-      // Override: messages that explicitly say success / ready bump to success
-      if (/\bsuccess\b|\bready\b|\bdone\b/i.test(msg)) level = 'success';
+      // Info messages that say success / ready bump to success; other levels are kept as logged
+      if (level === 'info' && /\bsuccess\b|\bready\b|\bdone\b/i.test(msg)) level = 'success';
 
       const short = ts.length >= 19 ? ts.substring(11, 19) : ts;
       parsedLogs.push({ timestamp: short, level, message: `[${name.trim()}] ${msg}` });
