@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { Spinner } from '@/shared/ui/Spinner';
@@ -28,6 +28,7 @@ export function FunctionRow({
     return '[]';
   };
 
+  const argsInputId = useId();
   const [argsInput, setArgsInput] = useState(buildDefaultArgs);
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -129,7 +130,10 @@ export function FunctionRow({
 
           {/* Args */}
           <div className="flex flex-col gap-1.5 mb-3">
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+            <label
+              htmlFor={argsInputId}
+              className="text-[10px] font-bold text-gray-500 uppercase tracking-widest"
+            >
               Arguments JSON Array
               {func.args.length > 0 && (
                 <span className="ml-2 font-mono font-normal normal-case text-gray-400">
@@ -138,6 +142,7 @@ export function FunctionRow({
               )}
             </label>
             <textarea
+              id={argsInputId}
               value={argsInput}
               onChange={e => setArgsInput(e.target.value)}
               placeholder={
